@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI营养师 - 智能配餐与健康追踪</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--primary:#2E7D32;--primary-light:#4CAF50;--primary-dark:#1B5E20;--bg:#F1F8E9;--white:#FFF;--gray:#666;--border:#E0E0E0;--danger:#E53935;--warn:#FF9800;--info:#1565C0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);min-height:100vh;padding-bottom:90px}
+        .header{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);color:#fff;padding:18px 16px;text-align:center}
+        .header h1{font-size:1.4rem;margin-bottom:3px}.header p{font-size:0.8rem;opacity:0.85}
+        .tabs{display:flex;background:var(--white);position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.1);overflow-x:auto}
+        .tab{flex:1;min-width:0;padding:10px 4px;text-align:center;font-size:0.7rem;cursor:pointer;border:none;background:transparent;color:var(--gray);transition:all .3s;white-space:nowrap}
+        .tab.active{color:var(--primary);border-bottom:3px solid var(--primary);font-weight:bold}
+        .tab-icon{font-size:1.1rem;display:block;margin-bottom:2px}
+        .content{padding:14px;max-width:600px;margin:0 auto}
+        .panel{display:none}.panel.active{display:block}
+        .card{background:var(--white);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+        .card-title{font-size:0.95rem;font-weight:bold;color:var(--primary);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+        .form-group{margin-bottom:12px}
+        .form-group label{display:block;font-size:0.82rem;color:var(--gray);margin-bottom:5px}
+        .form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;background:#FAFAFA}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary-light);background:var(--white)}
+        .checkbox-group{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+        .checkbox-item{display:flex;align-items:center;gap:5px;font-size:0.82rem}
+        .btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-size:0.95rem;font-weight:bold;cursor:pointer;transition:background .3s}
+        .btn:hover{background:var(--primary-dark)}
+        .btn-sm{width:auto;padding:7px 14px;font-size:0.8rem;border-radius:6px}
+        .btn-outline{background:var(--white);color:var(--primary);border:2px solid var(--primary)}
+        .btn-danger{background:var(--danger)}.btn-danger:hover{background:#C62828}
+        .result-box{background:linear-gradient(135deg,#E8F5E9 0%,#C8E6C9 100%);border-radius:10px;padding:14px;margin-top:14px}
+        .result-title{font-weight:bold;color:var(--primary-dark);margin-bottom:10px;font-size:0.9rem}
+        .result-item{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:0.85rem}
+        .result-item:last-child{border-bottom:none}
+        .result-item .label{color:var(--gray)}.result-item .value{font-weight:bold;color:var(--primary-dark)}
+        .meal-plan{background:#FFFDE7;border-radius:10px;padding:12px;margin-top:10px}
+        .meal-item{margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed #E0E0E0}
+        .meal-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+        .meal-time{font-weight:bold;color:var(--primary);font-size:0.85rem;margin-bottom:5px}
+        .meal-desc{font-size:0.82rem;color:var(--gray);line-height:1.5}
+        .special-note{background:#FFF3E0;border-left:4px solid #FF9800;padding:10px 11px;margin-top:10px;border-radius:0 8px 8px 0;font-size:0.82rem}
+        .special-note-title{font-weight:bold;color:#E65100;margin-bottom:4px}
+        .copy-btn{background:var(--primary-light);color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:0.78rem;cursor:pointer;margin-top:10px}
+        .analysis-result{background:#F3E5F5;border-radius:10px;padding:12px;margin-top:10px}
+        .analysis-result h4{color:#7B1FA2;font-size:0.9rem;margin-bottom:8px}
+        .suggestion{background:#E8F5E9;border-radius:8px;padding:10px;margin-top:8px;font-size:0.82rem}
+        .suggestion-title{font-weight:bold;color:var(--primary);margin-bottom:5px}
+        .footer{position:fixed;bottom:0;left:0;right:0;background:var(--white);padding:10px 16px;text-align:center;font-size:0.7rem;color:#999;border-top:1px solid var(--border)}
+        .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 22px;border-radius:8px;font-size:0.85rem;z-index:1000;display:none}
+        .toast.show{display:block;animation:fadeIn .3s}
+        @keyframes fadeIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+        .weight-input-row{display:flex;gap:8px;align-items:flex-end}.weight-input-row .form-group{flex:1;margin-bottom:0}.weight-input-row .btn-sm{height:38px;flex-shrink:0}
+        .weight-trend{margin-top:14px}
+        .history-list{margin-top:10px}
+        .history-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);font-size:0.82rem}
+        .history-item:last-child{border-bottom:none}
+        .history-date{color:var(--gray);font-size:0.78rem}
+        .history-summary{color:#333;font-weight:500}
+        .history-detail{font-size:0.75rem;color:#888;margin-top:3px}
+        .history-actions{display:flex;gap:6px;flex-shrink:0}
+        .history-actions button{background:none;border:none;font-size:0.75rem;cursor:pointer;padding:2px 6px;border-radius:4px}
+        .btn-del{color:var(--danger)}
+        .empty-state{text-align:center;padding:30px 10px;color:#aaa;font-size:0.85rem}
+        .profile-saved-tag{display:inline-block;background:#E8F5E9;color:var(--primary);font-size:0.7rem;padding:2px 8px;border-radius:4px;margin-left:6px}
+        .section-divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+        .export-area{margin-top:10px}
+        .export-area textarea{width:100%;min-height:120px;font-size:0.75rem;font-family:monospace;border:1px solid var(--border);border-radius:8px;padding:10px;background:#FAFAFA}
+        .weight-entry{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:0.82rem}
+        .weight-entry:last-child{border-bottom:none}
+        .weight-val{font-weight:bold;color:var(--primary-dark)}
+        .weight-change{font-size:0.75rem;margin-left:6px}.weight-change.down{color:var(--primary)}.weight-change.up{color:var(--danger)}
+        .food-item-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:0.82rem}
+        .food-item-row:last-child{border-bottom:none}
+        .food-match{color:var(--primary);font-weight:500}
+        .food-unmatch{color:var(--danger);font-size:0.78rem}
+        .search-box{position:relative}
+        .search-box input{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;background:#FAFAFA}
+        .search-results{position:absolute;top:100%;left:0;right:0;background:var(--white);border:1px solid var(--border);border-radius:8px;max-height:200px;overflow-y:auto;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.1);display:none}
+        .search-results.show{display:block}
+        .search-item{padding:8px 12px;cursor:pointer;font-size:0.82rem;border-bottom:1px solid #f0f0f0}
+        .search-item:hover{background:#E8F5E9}
+        .search-item .food-cat{font-size:0.7rem;color:#888;margin-left:6px}
+        .nutri-bar{height:6px;border-radius:3px;background:#e0e0e0;margin-top:4px;overflow:hidden}
+        .nutri-bar-fill{height:100%;border-radius:3px;transition:width .5s}
+        .meal-detail{background:#FAFAFA;border-radius:8px;padding:10px;margin-top:8px;font-size:0.82rem}
+        .meal-detail-title{font-weight:bold;color:#333;margin-bottom:6px;font-size:0.85rem}
+        @media(max-width:400px){.checkbox-group{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <div class="header"><h1>🥗 AI营养师</h1><p>智能配餐 · 健康追踪 · 科学减脂</p></div>
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab(0)"><span class="tab-icon">🧮</span>配餐计算</button>
+        <button class="tab" onclick="switchTab(1)"><span class="tab-icon">📋</span>6餐方案</button>
+        <button class="tab" onclick="switchTab(2)"><span class="tab-icon">🔄</span>食物换算</button>
+        <button class="tab" onclick="switchTab(3)"><span class="tab-icon">📊</span>餐单分析</button>
+        <button class="tab" onclick="switchTab(4)"><span class="tab-icon">📖</span>我的记录</button>
+    </div>
+    <div class="content">
+        <!-- 配餐计算器 -->
+        <div class="panel active" id="panel-0">
+            <div class="card">
+                <div class="card-title">📝 基本信息 <span id="profile-tag" class="profile-saved-tag" style="display:none">已保存</span></div>
+                <div class="form-group"><label>性别</label><select id="gender"><option value="male">男</option><option value="female">女</option></select></div>
+                <div class="form-group"><label>年龄（岁）</label><input type="number" id="age" placeholder="请输入年龄" min="1" max="120"></div>
+                <div class="form-group"><label>身高（cm）</label><input type="number" id="height" placeholder="请输入身高" min="100" max="250"></div>
+                <div class="form-group"><label>当前体重（kg）</label><input type="number" id="weight" placeholder="请输入当前体重" min="30" max="300" step="0.1"></div>
+                <div class="form-group"><label>目标体重（kg）</label><input type="number" id="targetWeight" placeholder="请输入目标体重" min="30" max="300" step="0.1"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">🏃 生活状态</div>
+                <div class="form-group"><label>活动水平</label>
+                    <select id="activity"><option value="sedentary">久坐（几乎不运动）</option><option value="light">轻度（每周运动1-3天）</option><option value="moderate">中度（每周运动3-5天）</option><option value="heavy">重度（每周运动6-7天）</option></select>
+                </div>
+                <div class="form-group" style="margin-top:10px;"\u003e<label>⚡ 运动加速减重</label>
+                    <select id="exercise-boost"><option value="none">不额外运动（纯饮食减重）</option><option value="light">轻度（每天快走30分钟）</option><option value="moderate">中度（每天运动45-60分钟）</option><option value="heavy">高强度（每天运动60分钟+）</option></select>
+                </div>
+                <div class="form-group" style="margin-top:10px;"><label>🍽️ 用餐方式</label>
+                    <select id="dining-mode"><option value="home">自制餐（自己做饭）</option><option value="canteen">食堂餐（单位/学校食堂）</option><option value="takeout">外卖/外食</option></select>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">⚠️ 特殊状况（可多选）</div>
+                <div class="checkbox-group">
+                    <label class="checkbox-item"><input type="checkbox" value="insulin" id="cond-insulin"> 胰岛素抵抗</label>
+                    <label class="checkbox-item"><input type="checkbox" value="liver" id="cond-liver"> 脂肪肝</label>
+                    <label class="checkbox-item"><input type="checkbox" value="spleen" id="cond-spleen"> 脾胃虚弱</label>
+                    <label class="checkbox-item"><input type="checkbox" value="pregnancy" id="cond-pregnancy"> 备孕</label>
+                </div>
+            </div>
+            <button class="btn" onclick="calculateNutrition()">开始计算</button>
+            <div id="calc-result" style="display:none;"></div>
+        </div>
+        <!-- 6餐方案 -->
+        <div class="panel" id="panel-1">
+            <div class="card">
+                <div class="card-title">📋 6餐制配餐方案</div>
+                <p style="font-size:0.82rem;color:#666;margin-bottom:10px;">根据您的目标热量和营养需求自动生成，自动保存到记录</p>
+                <button class="btn" onclick="generateMealPlan()">生成配餐方案</button>
+            </div>
+            <div id="meal-plan-result" style="display:none;"></div>
+        </div>
+        <!-- 食物换算 -->
+        <div class="panel" id="panel-2">
+            <div class="card">
+                <div class="card-title">🔄 智能食物换算</div>
+                <p style="font-size:0.82rem;color:#666;margin-bottom:10px;">输入食物名+克数，自动计算营养素并给出等价替换方案</p>
+                <div class="form-group"><label>搜索食物</label>
+                    <div class="search-box">
+                        <input type="text" id="food-search" placeholder="输入食物名，如：鸡胸肉、米饭、豆腐..." oninput="searchFood(this.value)" onfocus="searchFood(this.value)">
+                        <div class="search-results" id="food-search-results"></div>
+                    </div>
+                </div>
+                <div class="form-group"><label>重量（g）</label><input type="number" id="food-weight-input" value="100" min="1"></div>
+                <button class="btn" onclick="doFoodConvert()">换算</button>
+            </div>
+            <div id="convert-result" style="display:none;"></div>
+            <div class="card" style="margin-top:12px;">
+                <div class="card-title">⚡ kJ ↔ kcal 快捷换算</div>
+                <p style="font-size:0.82rem;color:#666;margin-bottom:10px;">食品包装上的热量单位换算，1 kcal ≈ 4.184 kJ</p>
+                <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;min-width:100px;"><label>kJ（千焦）</label><input type="number" id="kj-input" placeholder="输入千焦" oninput="convertKj()" step="any"></div>
+                    <div style="padding:0 4px;font-size:1.2rem;color:#999;">⇄</div>
+                    <div class="form-group" style="flex:1;min-width:100px;"><label>kcal（千卡/大卡）</label><input type="number" id="kcal-input" placeholder="输入大卡" oninput="convertKcal()" step="any"></div>
+                </div>
+                <div id="kj-result" style="font-size:0.82rem;color:#666;margin-top:8px;"></div>
+            </div>
+        </div>
+        <!-- 餐单分析 -->
+        <div class="panel" id="panel-3">
+            <div class="card">
+                <div class="card-title">📊 智能餐单分析</div>
+                <p style="font-size:0.82rem;color:#666;margin-bottom:10px;">输入您的6餐内容，自动识别食物、解析数量、精确估算营养素</p>
+                <div class="form-group"><label>粘贴您的餐单（每行一餐）</label>
+                    <textarea id="meal-input" rows="8" placeholder="示例（支持多种写法）：
+早餐：2个鸡蛋 + 1盒牛奶250ml + 1片全麦面包30g
+加餐1：100g酸奶 + 10g坚果
+午餐：120g熟鸡胸肉 + 200g蔬菜 + 100g米饭 + 10g橄榄油
+加餐2：30g牛肉干
+晚餐：150g鱼 + 300g西兰花 + 5g亚麻籽油
+加餐3：2条肉干(芒果味)"></textarea>
+                </div>
+                <button class="btn" onclick="analyzeMeal()">智能分析</button>
+            </div>
+            <div id="analysis-result" style="display:none;"></div>
+        </div>
+        <!-- 我的记录 -->
+        <div class="panel" id="panel-4">
+            <div class="card">
+                <div class="card-title">⚖️ 体重追踪</div>
+                <div class="weight-input-row">
+                    <div class="form-group"><label>今日体重 (kg)</label><input type="number" id="today-weight" placeholder="如 70.5" step="0.05" min="30" max="300"></div>
+                    <button class="btn btn-sm" onclick="saveWeight()">记录</button>
+                </div>
+                <div id="weight-trend" class="weight-trend"></div>
+                <div id="weight-history"></div>
+            </div>
+            <div class="card"><div class="card-title">📋 配餐记录</div><div id="meal-history" class="history-list"></div></div>
+            <div class="card"><div class="card-title">🧮 计算记录</div><div id="calc-history" class="history-list"></div></div>
+            <hr class="section-divider">
+            <div class="card">
+                <div class="card-title">💾 数据管理</div>
+                <p style="font-size:0.78rem;color:#888;margin-bottom:10px;">所有数据保存在本地浏览器，更换设备或清除缓存会丢失</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-sm" onclick="exportAllData()">📤 导出全部</button>
+                    <button class="btn btn-sm btn-outline" onclick="importData()">📥 导入</button>
+                    <button class="btn btn-sm btn-danger" onclick="clearAllData()">🗑️ 清除</button>
+                </div>
+                <div id="export-area" class="export-area" style="display:none;"><textarea id="export-text" readonly></textarea><button class="copy-btn" onclick="copyExport()">📋 复制</button></div>
+                <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+            </div>
+        </div>
+    </div>
+    <div class="footer">⚠️ 本工具仅供参考，不构成医疗建议。数据保存在本地浏览器中。</div>
+    <div class="toast" id="toast"></div>
+
+<script>
+// ==================== 完整食物数据库 ====================
+const FOOD_DB = [
+    // --- 蛋白质类（生肉基准100g≈20g蛋白≈170kcal）---
+    {name:"生鸡胸肉",cat:"蛋白",p:21,c:0,f:2.5,cal:106,note:"减脂首选，蛋白密度最高"},
+    {name:"鸡胸肉",cat:"蛋白",p:21,c:0,f:2.5,cal:106,note:"同生鸡胸肉"},
+    {name:"熟鸡胸肉",cat:"蛋白",p:30,c:0,f:3.6,cal:150,note:"生→熟缩水30%，蛋白密度更高"},
+    {name:"熟肉",cat:"蛋白",p:30,c:0,f:5,cal:165,note:"通用熟肉，含鸡/猪/牛"},
+    {name:"生牛肉",cat:"蛋白",p:20,c:0,f:10,cal:170,note:"牛腱/牛里脊偏低脂"},
+    {name:"熟牛肉",cat:"蛋白",p:28,c:0,f:12,cal:220,note:"卤牛肉等"},
+    {name:"生猪肉(瘦)",cat:"蛋白",p:20,c:0,f:10,cal:170,note:"选瘦肉部位"},
+    {name:"生鱼",cat:"蛋白",p:18,c:0,f:3,cal:100,note:"低脂蛋白"},
+    {name:"鱼",cat:"蛋白",p:18,c:0,f:3,cal:100,note:"淡水鱼/海鱼均值"},
+    {name:"熟鱼",cat:"蛋白",p:25,c:0,f:4,cal:140,note:"清蒸鱼"},
+    {name:"虾",cat:"蛋白",p:20,c:0.5,f:1,cal:90,note:"高蛋白极低脂"},
+    {name:"鸡蛋",cat:"蛋白",p:13,c:1.5,f:11,cal:150,note:"2个≈100g，最全价蛋白"},
+    {name:"鸡蛋白",cat:"蛋白",p:11,c:3,f:0.1,cal:50,note:"1个蛋白≈33g，纯蛋白低热量"},
+    {name:"水豆腐",cat:"蛋白",p:8,c:3,f:4,cal:80,note:"嫩豆腐，200g=100g生肉蛋白"},
+    {name:"嫩豆腐",cat:"蛋白",p:8,c:3,f:4,cal:80,note:"同水豆腐"},
+    {name:"老豆腐",cat:"蛋白",p:10,c:4,f:4,cal:90,note:"比嫩豆腐蛋白密度高"},
+    {name:"豆腐干",cat:"蛋白",p:15,c:4,f:4,cal:120,note:"浓缩豆制品"},
+    {name:"千张",cat:"蛋白",p:30,c:5,f:15,cal:250,note:"蛋白密度最高豆制品，50g=100g生肉"},
+    {name:"豆腐皮",cat:"蛋白",p:30,c:5,f:15,cal:250,note:"同千张"},
+    {name:"肉干",cat:"蛋白",p:12,c:20,f:8,cal:125,note:"40g≈100g生肉蛋白，含糖量差异大"},
+    {name:"牛肉干",cat:"蛋白",p:45,c:10,f:8,cal:295,note:"高蛋白零食"},
+    {name:"肉干(黑椒味)",cat:"蛋白",p:9.5,c:25,f:10,cal:101,note:"实测4.8g蛋白/条(50.5kcal)"},
+    {name:"肉干(芒果味)",cat:"蛋白",p:10.5,c:30,f:8,cal:88,note:"实测4.3g蛋白/条(35.2kcal)"},
+    {name:"黄豆",cat:"蛋白",p:35,c:25,f:15,cal:390,note:"干豆需煮熟，40g≈100g生肉"},
+    {name:"猪肝",cat:"蛋白",p:22,c:3,f:4,cal:130,note:"富含维生素A和铁"},
+    {name:"猪肺",cat:"蛋白",p:12,c:0,f:3,cal:75,note:"低脂内脏，170g≈100g生肉"},
+    {name:"鸡腿",cat:"蛋白",p:18,c:0,f:10,cal:160,note:"去皮后脂肪更低"},
+    {name:"鸡翅",cat:"蛋白",p:17,c:0,f:12,cal:175,note:"皮脂高，减脂期少吃"},
+    {name:"鸭肉",cat:"蛋白",p:16,c:0,f:15,cal:200,note:"去皮后脂肪降低"},
+    {name:"排骨",cat:"蛋白",p:15,c:0,f:20,cal:240,note:"脂肪偏高，适量"},
+    {name:"肉丸",cat:"蛋白",p:12,c:8,f:15,cal:215,note:"含淀粉，注意碳水"},
+    {name:"鱼丸",cat:"蛋白",p:10,c:10,f:5,cal:130,note:"含淀粉，比肉丸低脂"},
+    {name:"虾仁",cat:"蛋白",p:20,c:1,f:1,cal:90,note:"去壳纯虾仁"},
+    {name:"带鱼",cat:"蛋白",p:17,c:0,f:5,cal:115,note:"常见海鱼"},
+    {name:"三文鱼",cat:"蛋白",p:20,c:0,f:10,cal:170,note:"富含Omega3"},
+    {name:"鲈鱼",cat:"蛋白",p:18,c:0,f:3,cal:100,note:"清蒸首选"},
+    {name:"花蛤",cat:"蛋白",p:8,c:2,f:1,cal:50,note:"低脂高锌"},
+    {name:"鹌鹑蛋",cat:"蛋白",p:13,c:1,f:11,cal:150,note:"5个≈1个鸡蛋"},
+    {name:"毛豆",cat:"蛋白",p:13,c:8,f:5,cal:130,note:"鲜毛豆，高蛋白蔬菜"},
+    {name:"牛奶",cat:"奶制品",p:3.5,c:5,f:3,cal:65,note:"200ml≈7g蛋白"},
+    {name:"低脂牛奶",cat:"奶制品",p:3.5,c:5,f:1.5,cal:48,note:"减脂优选"},
+    {name:"酸奶",cat:"奶制品",p:3.5,c:12,f:2.5,cal:70,note:"100g≈3.5g蛋白"},
+    {name:"无糖酸奶",cat:"奶制品",p:4,c:5,f:2.5,cal:60,note:"减脂优选"},
+    {name:"纯牛奶",cat:"奶制品",p:3.2,c:5,f:3.5,cal:65,note:"全脂纯牛奶，250ml/盒"},
+    {name:"脱脂牛奶",cat:"奶制品",p:3.5,c:5,f:0.5,cal:38,note:"几乎无脂，减脂首选"},
+    {name:"豆浆(无糖)",cat:"奶制品",p:3.5,c:1.5,f:1.5,cal:33,note:"无糖豆浆，低卡高蛋白"},
+    {name:"豆浆(加糖)",cat:"奶制品",p:2.5,c:8,f:1.5,cal:55,note:"含糖豆浆，减脂期少喝"},
+    {name:"奶酪",cat:"奶制品",p:25,c:2,f:20,cal:290,note:"高蛋白高钙但高脂，少量食用"},
+    // --- 碳水类（米饭100g≈25g碳水≈116kcal）---
+    {name:"米饭",cat:"碳水",p:2.5,c:25,f:0.3,cal:116,note:"白米饭基准"},
+    {name:"杂粮饭",cat:"碳水",p:3,c:23,f:0.8,cal:110,note:"低GI优于白米饭"},
+    {name:"面条(熟)",cat:"碳水",p:3,c:25,f:1,cal:120,note:"120g熟面=100g饭"},
+    {name:"粥",cat:"碳水",p:1.5,c:10,f:0.3,cal:50,note:"250g粥=100g饭碳水"},
+    {name:"馒头",cat:"碳水",p:7,c:45,f:1,cal:220,note:"70g馒头=100g饭"},
+    {name:"肉包",cat:"碳水",p:7,c:30,f:5,cal:195,note:"1个约80g，食堂常见"},
+    {name:"菜包",cat:"碳水",p:5,c:28,f:2,cal:150,note:"1个约80g，低脂优于肉包"},
+    {name:"豆沙包",cat:"碳水",p:4,c:38,f:1,cal:175,note:"1个约70g，糖分偏高"},
+    {name:"小笼包",cat:"碳水",p:8,c:25,f:6,cal:185,note:"4个约100g，皮薄馅多"},
+    {name:"花卷",cat:"碳水",p:7,c:45,f:2,cal:225,note:"1个约80g，略油于馒头"},
+    {name:"鸡蛋饼",cat:"碳水",p:8,c:30,f:8,cal:225,note:"1张约100g，含蛋和油"},
+    {name:"煎饼果子",cat:"碳水",p:10,c:35,f:10,cal:270,note:"1套约150g，加蛋加油条更热"},
+    {name:"油条",cat:"碳水",p:5,c:40,f:15,cal:310,note:"1根约50g，油炸高脂减脂期少吃"},
+    {name:"烧饼",cat:"碳水",p:8,c:45,f:8,cal:280,note:"1个约80g，芝麻表层有油"},
+    {name:"手抓饼",cat:"碳水",p:6,c:40,f:12,cal:290,note:"1张约80g，起酥油多减脂期少选"},
+    {name:"葱油饼",cat:"碳水",p:6,c:38,f:14,cal:300,note:"1张约100g，油多减脂期少选"},
+    {name:"烧麦",cat:"碳水",p:6,c:25,f:5,cal:170,note:"1个约40g，糯米馅"},
+    {name:"肠粉",cat:"碳水",p:3,c:20,f:2,cal:110,note:"1份约150g，广式早茶低脂选择"},
+    {name:"肉夹馍",cat:"碳水",p:12,c:35,f:10,cal:275,note:"1个约150g，碳水+蛋白组合"},
+    {name:"春卷",cat:"碳水",p:5,c:25,f:10,cal:215,note:"1根约50g，油炸版热量更高"},
+    {name:"千层饼",cat:"碳水",p:7,c:42,f:8,cal:265,note:"1块约80g，层间有油"},
+    {name:"玉米包子",cat:"碳水",p:5,c:30,f:3,cal:165,note:"1个约70g，粗粮皮略优"},
+    {name:"全麦面包",cat:"碳水",p:8,c:45,f:3,cal:240,note:"50g=100g饭"},
+    {name:"面包",cat:"碳水",p:8,c:50,f:5,cal:280,note:"白面包，50g≈100g饭"},
+    {name:"吐司",cat:"碳水",p:9,c:48,f:4,cal:265,note:"切片吐司，1片约35g"},
+    {name:"全麦吐司",cat:"碳水",p:10,c:44,f:3,cal:245,note:"全麦切片，1片约35g"},
+    {name:"杂粮面包",cat:"碳水",p:9,c:42,f:4,cal:240,note:"多谷物，纤维高于白面包"},
+    {name:"黑麦面包",cat:"碳水",p:9,c:45,f:2,cal:230,note:"低GI，减脂优选"},
+    {name:"法棍",cat:"碳水",p:8,c:50,f:3,cal:260,note:"硬皮面包，脂肪低于软面包"},
+    {name:"欧包",cat:"碳水",p:8,c:46,f:3,cal:245,note:"硬壳少油，比软面包健康"},
+    {name:"可颂",cat:"碳水",p:8,c:42,f:18,cal:360,note:"起酥面包，减脂期少吃"},
+    {name:"丹麦面包",cat:"碳水",p:7,c:40,f:20,cal:370,note:"起酥类，脂肪高减脂期少选"},
+    {name:"肉松面包",cat:"碳水",p:10,c:45,f:12,cal:330,note:"肉松+沙拉酱，热量较高"},
+    {name:"椰蓉面包",cat:"碳水",p:7,c:48,f:14,cal:345,note:"椰蓉高脂，减脂期少选"},
+    {name:"红豆面包",cat:"碳水",p:7,c:52,f:5,cal:285,note:"豆沙馅糖分偏高"},
+    {name:"牛角包",cat:"碳水",p:8,c:42,f:18,cal:360,note:"同可颂，起酥高脂"},
+    {name:"热狗面包",cat:"碳水",p:8,c:48,f:5,cal:275,note:"软面包胚，搭配香肠热量更高"},
+    {name:"汉堡面包",cat:"碳水",p:8,c:50,f:5,cal:280,note:"汉堡胚，搭配肉饼热量翻倍"},
+    {name:"戚风蛋糕",cat:"碳水",p:7,c:45,f:10,cal:300,note:"轻柔口感但含油糖"},
+    {name:"海绵蛋糕",cat:"碳水",p:8,c:50,f:8,cal:310,note:"口感扎实，糖油不少"},
+    {name:"奶油蛋糕",cat:"碳水",p:5,c:45,f:20,cal:380,note:"奶油高脂减脂期禁选"},
+    {name:"慕斯蛋糕",cat:"碳水",p:4,c:40,f:22,cal:370,note:"奶油+吉利丁，高脂"},
+    {name:"芝士蛋糕",cat:"碳水",p:8,c:35,f:18,cal:340,note:"奶油芝士高脂高钙"},
+    {name:"提拉米苏",cat:"碳水",p:6,c:40,f:22,cal:390,note:"马斯卡彭+可可，减脂期禁选"},
+    {name:"曲奇",cat:"碳水",p:6,c:55,f:22,cal:440,note:"黄油曲奇，热量炸弹"},
+    {name:"饼干",cat:"碳水",p:7,c:65,f:15,cal:430,note:"普通饼干，高糖高油"},
+    {name:"苏打饼干",cat:"碳水",p:8,c:68,f:8,cal:380,note:"少油版饼干，相对好些"},
+    {name:"全麦饼干",cat:"碳水",p:9,c:62,f:8,cal:360,note:"纤维高但仍高糖，适量"},
+    {name:"威化饼干",cat:"碳水",p:6,c:70,f:18,cal:470,note:"夹心威化，热量极高"},
+    {name:"司康",cat:"碳水",p:7,c:48,f:12,cal:330,note:"英式松饼，黄油含量高"},
+    {name:"马芬",cat:"碳水",p:6,c:50,f:14,cal:360,note:"美式玛芬，糖油都高"},
+    {name:"华夫饼",cat:"碳水",p:7,c:48,f:12,cal:335,note:"格子饼，配蜂蜜热量再加"},
+    {name:"松饼",cat:"碳水",p:8,c:42,f:8,cal:280,note:"pancake，糖浆另算"},
+    {name:"蛋黄酥",cat:"碳水",p:7,c:42,f:20,cal:390,note:"豆沙+咸蛋黄+猪油，减脂期禁选"},
+    {name:"麻薯",cat:"碳水",p:2,c:35,f:1,cal:155,note:"纯糯米，GI高但脂肪低"},
+    {name:"泡芙",cat:"碳水",p:5,c:38,f:22,cal:380,note:"奶油馅高脂减脂期少选"},
+    {name:"肉桂卷",cat:"碳水",p:7,c:50,f:14,cal:360,note:"糖霜+黄油，热量高"},
+    {name:"贝果",cat:"碳水",p:10,c:48,f:2,cal:250,note:"水煮烘焙低脂，减脂可选"},
+    {name:"燕麦片",cat:"碳水",p:15,c:60,f:7,cal:340,note:"40g干=100g饭，高蛋白高纤维"},
+    {name:"番薯",cat:"碳水",p:1.5,c:20,f:0.2,cal:86,note:"120g=100g饭"},
+    {name:"红薯",cat:"碳水",p:1.5,c:20,f:0.2,cal:86,note:"同番薯"},
+    {name:"芋头",cat:"碳水",p:2,c:18,f:0.1,cal:80,note:"120g=100g饭"},
+    {name:"土豆",cat:"碳水",p:2,c:18,f:0.1,cal:80,note:"150g=100g饭"},
+    {name:"莲藕",cat:"碳水",p:2,c:18,f:0.2,cal:75,note:"150g=100g饭"},
+    {name:"山药",cat:"碳水",p:1.5,c:12,f:0.1,cal:56,note:"200g=100g饭，健脾养胃"},
+    {name:"南瓜",cat:"碳水",p:1,c:8,f:0.2,cal:40,note:"200g=100g饭，热量极低"},
+    {name:"玉米",cat:"碳水",p:4,c:20,f:1.2,cal:110,note:"中等大小1根≈200g"},
+    {name:"板栗",cat:"碳水",p:5,c:45,f:2,cal:210,note:"50g=100g饭"},
+    {name:"红枣",cat:"碳水",p:3,c:75,f:1,cal:300,note:"高糖50g=100g饭"},
+    {name:"饺子",cat:"碳水",p:12,c:35,f:10,cal:250,note:"含馅，50g=100g饭碳水"},
+    {name:"香蕉",cat:"碳水",p:1.5,c:23,f:0.3,cal:100,note:"130g带皮=100g饭"},
+    {name:"榴莲",cat:"碳水",p:3,c:30,f:5,cal:150,note:"90g=100g饭，GI友好"},
+    {name:"苹果",cat:"碳水",p:0.3,c:14,f:0.2,cal:58,note:"低GI水果，1个约200g"},
+    {name:"西瓜",cat:"碳水",p:0.5,c:6,f:0.1,cal:26,note:"水分大，GI高但GL低"},
+    {name:"橙子",cat:"碳水",p:0.8,c:11,f:0.2,cal:48,note:"1个约200g，维C丰富"},
+    {name:"柚子",cat:"碳水",p:0.8,c:10,f:0.2,cal:42,note:"低GI水果，减脂友好"},
+    {name:"葡萄",cat:"碳水",p:0.5,c:17,f:0.2,cal:72,note:"10颗约100g，糖分偏高"},
+    {name:"草莓",cat:"碳水",p:1,c:7,f:0.3,cal:32,note:"低糖水果，10颗约150g"},
+    {name:"蓝莓",cat:"碳水",p:0.7,c:14,f:0.3,cal:62,note:"抗氧化，一小盒约125g"},
+    {name:"猕猴桃",cat:"碳水",p:1,c:12,f:0.5,cal:56,note:"1个约80g，维C之王"},
+    {name:"火龙果",cat:"碳水",p:1.2,c:13,f:0.3,cal:55,note:"红心更甜，半个约200g"},
+    {name:"梨",cat:"碳水",p:0.4,c:13,f:0.2,cal:54,note:"1个约200g，水分足"},
+    {name:"桃子",cat:"碳水",p:0.8,c:11,f:0.2,cal:48,note:"1个约200g，低GI"},
+    {name:"樱桃",cat:"碳水",p:1,c:12,f:0.2,cal:52,note:"15颗约100g，铁含量高"},
+    {name:"荔枝",cat:"碳水",p:0.8,c:17,f:0.2,cal:72,note:"糖分高，一次不超过10颗"},
+    {name:"芒果",cat:"碳水",p:0.6,c:14,f:0.3,cal:60,note:"1小个约150g，β胡萝卜素丰富"},
+    {name:"菠萝",cat:"碳水",p:0.5,c:12,f:0.2,cal:50,note:"1片约100g，助消化"},
+    {name:"哈密瓜",cat:"碳水",p:0.5,c:8,f:0.1,cal:34,note:"水分足，1块约200g"},
+    {name:"木瓜",cat:"碳水",p:0.5,c:7,f:0.1,cal:30,note:"低卡水果，助消化"},
+    {name:"小番茄",cat:"碳水",p:1,c:4,f:0.2,cal:22,note:"圣女果，15颗约150g"},
+    {name:"桔子",cat:"碳水",p:0.8,c:11,f:0.2,cal:48,note:"1个约100g"},
+    // --- 蔬菜类 ---
+    {name:"西兰花",cat:"蔬菜",p:4,c:4,f:0.5,cal:36,note:"高蛋白蔬菜"},
+    {name:"菠菜",cat:"蔬菜",p:2.5,c:3,f:0.3,cal:25,note:"高纤维高铁"},
+    {name:"蔬菜",cat:"蔬菜",p:1.5,c:3,f:0.2,cal:20,note:"绿叶菜均值"},
+    {name:"绿叶菜",cat:"蔬菜",p:1.5,c:3,f:0.2,cal:20,note:"同蔬菜"},
+    {name:"西红柿",cat:"蔬菜",p:0.9,c:4,f:0.2,cal:20,note:"低热量"},
+    {name:"番茄",cat:"蔬菜",p:0.9,c:4,f:0.2,cal:20,note:"同西红柿"},
+    {name:"黄瓜",cat:"蔬菜",p:0.7,c:2.5,f:0.1,cal:14,note:"极低热量"},
+    {name:"胡萝卜",cat:"蔬菜",p:1,c:10,f:0.2,cal:42,note:"β胡萝卜素丰富"},
+    {name:"白菜",cat:"蔬菜",p:1.5,c:3,f:0.2,cal:18,note:"低热量高纤维"},
+    {name:"秋葵",cat:"蔬菜",p:2,c:7,f:0.1,cal:37,note:"黏液护胃，高纤维低卡"},
+    {name:"芹菜",cat:"蔬菜",p:1.5,c:4,f:0.2,cal:20,note:"高纤维降压菜"},
+    {name:"生菜",cat:"蔬菜",p:1.3,c:2,f:0.3,cal:15,note:"极低热量，沙拉首选"},
+    {name:"油麦菜",cat:"蔬菜",p:1.4,c:3,f:0.4,cal:18,note:"清脆爽口低卡"},
+    {name:"空心菜",cat:"蔬菜",p:2,c:4,f:0.3,cal:23,note:"南方常见绿叶菜"},
+    {name:"菜心",cat:"蔬菜",p:2,c:3,f:0.4,cal:22,note:"广东常见，清炒佳"},
+    {name:"芥蓝",cat:"蔬菜",p:2.5,c:4,f:0.5,cal:28,note:"略苦回甘，高维C"},
+    {name:"茼蒿",cat:"蔬菜",p:1.8,c:3,f:0.3,cal:20,note:"火锅标配，独特香气"},
+    {name:"韭菜",cat:"蔬菜",p:2.5,c:4,f:0.4,cal:26,note:"温阳菜，膳食纤维高"},
+    {name:"茄子",cat:"蔬菜",p:1,c:5,f:0.2,cal:23,note:"注意吸油，蒸食最佳"},
+    {name:"青椒",cat:"蔬菜",p:1,c:5,f:0.2,cal:23,note:"维C丰富，配菜常见"},
+    {name:"彩椒",cat:"蔬菜",p:1,c:6,f:0.2,cal:26,note:"维C之王，生吃最佳"},
+    {name:"芦笋",cat:"蔬菜",p:2.5,c:5,f:0.2,cal:28,note:"高端蔬菜，高叶酸"},
+    {name:"豆芽",cat:"蔬菜",p:4,c:5,f:0.2,cal:35,note:"便宜高蛋白蔬菜"},
+    {name:"四季豆",cat:"蔬菜",p:2,c:7,f:0.2,cal:34,note:"必须炒熟！生食有毒"},
+    {name:"豇豆",cat:"蔬菜",p:2.5,c:6,f:0.2,cal:33,note:"长豆角，凉拌炒食均可"},
+    {name:"丝瓜",cat:"蔬菜",p:1,c:5,f:0.2,cal:20,note:"清热解暑，水分足"},
+    {name:"苦瓜",cat:"蔬菜",p:1,c:4,f:0.1,cal:19,note:"降糖好菜，苦味可接受"},
+    {name:"西葫芦",cat:"蔬菜",p:1,c:4,f:0.2,cal:18,note:"极低热量，百搭蔬菜"},
+    {name:"莴笋",cat:"蔬菜",p:1,c:3,f:0.1,cal:15,note:"清脆低卡，叶可食"},
+    {name:"竹笋",cat:"蔬菜",p:2.5,c:3,f:0.2,cal:23,note:"高纤维低热量，鲜笋优"},
+    {name:"莲藕",cat:"蔬菜",p:2,c:18,f:0.2,cal:75,note:"碳水偏高当半主食"},
+    {name:"洋葱",cat:"蔬菜",p:1,c:9,f:0.1,cal:39,note:"抗氧化，配菜万能"},
+    {name:"白萝卜",cat:"蔬菜",p:0.8,c:4,f:0.1,cal:18,note:"消食化痰，低卡"},
+    {name:"紫甘蓝",cat:"蔬菜",p:1.5,c:6,f:0.2,cal:30,note:"花青素丰富，沙拉佳"},
+    {name:"包菜",cat:"蔬菜",p:1.5,c:6,f:0.2,cal:28,note:"圆白菜，手撕包菜经典"},
+    {name:"蒜薹",cat:"蔬菜",p:2,c:9,f:0.3,cal:42,note:"纤维丰富，炒肉绝配"},
+    {name:"木耳",cat:"蔬菜",p:1.5,c:6,f:0.2,cal:27,note:"泡发后计，铁含量高"},
+    {name:"香菇",cat:"蔬菜",p:2,c:7,f:0.3,cal:34,note:"鲜菇，增鲜提味"},
+    {name:"海带",cat:"蔬菜",p:1.5,c:4,f:0.2,cal:22,note:"泡发后计，补碘佳品"},
+    {name:"紫菜",cat:"蔬菜",p:25,c:45,f:2,cal:300,note:"干紫菜，5g做一碗汤"},
+    // --- 油脂/坚果 ---
+    {name:"橄榄油",cat:"油脂",p:0,c:0,f:100,cal:900,note:"10g=90kcal，优选不饱和脂肪"},
+    {name:"亚麻籽油",cat:"油脂",p:0,c:0,f:100,cal:900,note:"Omega3丰富"},
+    {name:"烹调油",cat:"油脂",p:0,c:0,f:100,cal:900,note:"10g=90kcal"},
+    {name:"坚果",cat:"油脂",p:15,c:15,f:50,cal:600,note:"15g≈90kcal，热量密度极高"},
+    {name:"核桃",cat:"油脂",p:14,c:10,f:65,cal:650,note:"Omega3丰富但热量高"},
+    {name:"杏仁",cat:"油脂",p:20,c:10,f:50,cal:570,note:"高蛋白坚果"},
+];
+
+// ==================== 智能食物匹配引擎 ====================
+function matchFood(text) {
+    // 清理输入
+    let t = text.trim();
+    // 解析数量：提取数字和单位
+    let qty = null;
+    let qtyUnit = '';
+    
+    // 匹配模式：数字+g/kg/克/个/盒/片/条/碗/杯/ml
+    const qtyPatterns = [
+        /(\d+\.?\d*)\s*(kg|千克)/i,
+        /(\d+\.?\d*)\s*(g|克)/i,
+        /(\d+\.?\d*)\s*(ml|毫升)/i,
+        /(\d+\.?\d*)\s*个/,
+        /(\d+\.?\d*)\s*盒/,
+        /(\d+\.?\d*)\s*片/,
+        /(\d+\.?\d*)\s*条/,
+        /(\d+\.?\d*)\s*碗/,
+        /(\d+\.?\d*)\s*杯/,
+        /(\d+\.?\d*)\s*(份|块)/,
+        /(\d+\.?\d*)\s*/  // 裸数字，最后匹配
+    ];
+    
+    for (const pat of qtyPatterns) {
+        const m = t.match(pat);
+        if (m) {
+            qty = parseFloat(m[1]);
+            qtyUnit = m[2] || '';
+            t = t.replace(m[0], '').trim();
+            break;
+        }
+    }
+    
+    // 默认数量
+    if (qty === null) qty = 1;
+    
+    // 匹配食物数据库
+    let bestMatch = null;
+    let bestScore = 0;
+    
+    for (const food of FOOD_DB) {
+        let score = 0;
+        const fn = food.name.toLowerCase();
+        const tl = t.toLowerCase();
+        
+        // 完全匹配
+        if (fn === tl) { score = 100; }
+        // 包含匹配
+        else if (fn.includes(tl) || tl.includes(fn)) { score = 60; }
+        // 关键词匹配
+        else {
+            const keywords = tl.split(/\s+/);
+            for (const kw of keywords) {
+                if (kw.length > 0 && fn.includes(kw)) score += 20;
+            }
+        }
+        
+        if (score > bestScore) {
+            bestScore = score;
+            bestMatch = food;
+        }
+    }
+    
+    if (!bestMatch || bestScore < 15) return null;
+    
+    // 单位换算为克
+    let grams = qty;
+    if (qtyUnit === 'kg' || qtyUnit === '千克') grams = qty * 1000;
+    else if (qtyUnit === '个' && bestMatch.name.includes('鸡蛋')) grams = qty * 50;
+    else if (qtyUnit === '个' && bestMatch.name.includes('鸡蛋白')) grams = qty * 33;
+    else if (qtyUnit === '盒' && (bestMatch.name.includes('牛奶'))) grams = qty * 250;
+    else if (qtyUnit === '杯' && (bestMatch.name.includes('酸奶'))) grams = qty * 100;
+    else if (qtyUnit === '片' && bestMatch.name.includes('面包')) grams = qty * 30;
+    else if (qtyUnit === '片' && bestMatch.name.includes('肉干')) grams = qty * 15;
+    else if (qtyUnit === '条' && bestMatch.name.includes('肉干')) grams = qty * 40;
+    else if (qtyUnit === '碗' && bestMatch.name.includes('米饭')) grams = qty * 150;
+    else if (qtyUnit === '碗' && bestMatch.name.includes('粥')) grams = qty * 300;
+    else if (qtyUnit === '碗' && bestMatch.name.includes('面条')) grams = qty * 200;
+    else if (qtyUnit === 'ml' || qtyUnit === '毫升') grams = qty;
+    else if (!qtyUnit && !bestMatch.name.includes('油') && !bestMatch.name.includes('坚果') && qty <= 20) {
+        // 裸数字<20可能是"个/条/片"等
+        if (bestMatch.name.includes('鸡蛋')) grams = qty * 50;
+        else if (bestMatch.name.includes('肉干')) grams = qty * 40;
+        else grams = qty; // 否则当作克
+    }
+    
+    // 计算营养素
+    const ratio = grams / 100;
+    return {
+        food: bestMatch,
+        grams: grams,
+        protein: +(bestMatch.p * ratio).toFixed(1),
+        carb: +(bestMatch.c * ratio).toFixed(1),
+        fat: +(bestMatch.f * ratio).toFixed(1),
+        calorie: Math.round(bestMatch.cal * ratio),
+        matchedName: bestMatch.name,
+        inputText: text.trim()
+    };
+}
+
+function parseMealLine(line) {
+    // 解析一行餐单，提取多个食物
+    // 用 + 、，, 等分隔
+    const parts = line.split(/[+、，,\n]/).map(s => s.trim()).filter(s => s);
+    const results = [];
+    const unmatched = [];
+    
+    for (const part of parts) {
+        // 去掉餐名前缀（如"早餐："）
+        let clean = part.replace(/^[早餐午餐晚餐加餐夜宵]+\d*\s*[:：]\s*/, '').trim();
+        if (!clean) continue;
+        
+        const match = matchFood(clean);
+        if (match) {
+            results.push(match);
+        } else {
+            unmatched.push(clean);
+        }
+    }
+    
+    return { matched: results, unmatched };
+}
+
+// ==================== 全局变量和工具函数 ====================
+let nutritionData = {};
+
+// ==================== 食物体积参照（不用称重也能估）====================
+const VOLUME_REF = {
+    '鸡蛋': g => Math.round(g/50)+'个',
+    '鸡蛋白': g => Math.round(g/33)+'个',
+    '牛奶': g => Math.round(g/250)+'盒(250ml)',
+    '低脂牛奶': g => Math.round(g/250)+'盒',
+    '酸奶': g => (g<=100?'1小杯':Math.round(g/200)+'盒'),
+    '无糖酸奶': g => (g<=100?'1小杯':Math.round(g/200)+'盒'),
+    '米饭': g => (g<=100?'小半碗(100g)':g<=150?'大半碗(150g)':g<=200?'1平碗(200g)':Math.round(g/200)+'碗'),
+    '杂粮饭': g => (g<=100?'小半碗':g<=150?'大半碗':'1平碗'),
+    '面条(熟)': g => (g<=100?'小半碗':'1碗'),
+    '粥': g => (g<=250?'1碗':'1大碗'),
+    '馒头': g => Math.round(g/70)+'个(约70g/个)',
+    '肉包': g => Math.max(1,Math.round(g/80))+'个(约80g/个)',
+    '菜包': g => Math.max(1,Math.round(g/80))+'个(约80g/个)',
+    '豆沙包': g => Math.max(1,Math.round(g/70))+'个(约70g/个)',
+    '小笼包': g => Math.max(1,Math.round(g/25))+'个(约25g/个)',
+    '花卷': g => Math.max(1,Math.round(g/80))+'个(约80g/个)',
+    '鸡蛋饼': g => (g<=100?'1张':'1大张'),
+    '煎饼果子': g => (g<=150?'1套':'1大套'),
+    '油条': g => Math.max(1,Math.round(g/50))+'根(约50g/根)',
+    '烧饼': g => Math.max(1,Math.round(g/80))+'个(约80g/个)',
+    '手抓饼': g => (g<=80?'1张':'1大张'),
+    '葱油饼': g => (g<=100?'1张':'1大张'),
+    '烧麦': g => Math.max(1,Math.round(g/40))+'个(约40g/个)',
+    '肠粉': g => (g<=150?'1份':'1大份'),
+    '肉夹馍': g => (g<=150?'1个':'1大个'),
+    '春卷': g => Math.max(1,Math.round(g/50))+'根(约50g/根)',
+    '千层饼': g => Math.max(1,Math.round(g/80))+'块(约80g/块)',
+    '玉米包子': g => Math.max(1,Math.round(g/70))+'个(约70g/个)',
+    '全麦面包': g => Math.round(g/35)+'片(约35g/片)',
+    '面包': g => Math.round(g/35)+'片',
+    '吐司': g => Math.round(g/35)+'片(约35g/片)',
+    '全麦吐司': g => Math.round(g/35)+'片(约35g/片)',
+    '法棍': g => (g<=60?'1小段':'2小段'),
+    '欧包': g => (g<=80?'1小块':'1大块'),
+    '可颂': g => (g<=50?'1个':'1大个'),
+    '牛角包': g => (g<=50?'1个':'1大个'),
+    '肉松面包': g => (g<=80?'1个':'1大个'),
+    '热狗面包': g => (g<=80?'1个':'1大个'),
+    '汉堡面包': g => (g<=80?'1个':'1大个'),
+    '戚风蛋糕': g => (g<=80?'1小块':'1块'),
+    '芝士蛋糕': g => (g<=80?'1小块':'1块'),
+    '曲奇': g => Math.round(g/10)+'块(约10g/块)',
+    '饼干': g => Math.round(g/10)+'块(约10g/块)',
+    '苏打饼干': g => Math.round(g/8)+'片(约8g/片)',
+    '贝果': g => (g<=80?'1个':'1大个'),
+    '麻薯': g => Math.round(g/30)+'个(约30g/个)',
+    '泡芙': g => (g<=50?'1个':'1大个'),
+    '蛋黄酥': g => (g<=70?'1个':'1大个'),
+    '燕麦片': g => (g<=40?'1小把(约40g)':Math.round(g/40)+'小把'),
+    '熟鸡胸肉': g => (g<=100?'半个手掌大':g<=150?'1个手掌大':'1.5个手掌大'),
+    '生鸡胸肉': g => (g<=100?'半个手掌大':g<=150?'1个手掌大':'1.5个手掌大'),
+    '鸡胸肉': g => (g<=100?'半个手掌大':g<=150?'1个手掌大':'1.5个手掌大'),
+    '熟牛肉': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '生牛肉': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '熟鱼': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '鱼': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '熟肉': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '虾': g => (g<=100?'约5只':'约'+Math.round(g/20)+'只'),
+    '猪肉(瘦)': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '生猪肉(瘦)': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '猪肝': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '水豆腐': g => (g<=100?'1/3盒(300g装)':'半盒'),
+    '嫩豆腐': g => (g<=100?'1/3盒':'半盒'),
+    '老豆腐': g => (g<=100?'1小块':'1大块'),
+    '豆腐干': g => Math.round(g/30)+'片(约30g/片)',
+    '千张': g => (g<=50?'1小张':'半张'),
+    '豆腐皮': g => (g<=50?'1小张':'半张'),
+    '黄豆': g => (g<=40?'1小把(约40g)':Math.round(g/40)+'小把'),
+    '牛肉干': g => (g<=20?'1小条':'约'+Math.round(g/20)+'小条'),
+    '肉干': g => (g<=50?'1-2条':'约'+Math.round(g/25)+'条'),
+    '肉干(黑椒味)': g => (g<=50?'1-2条':'约'+Math.round(g/25)+'条'),
+    '肉干(芒果味)': g => (g<=50?'1-2条':'约'+Math.round(g/25)+'条'),
+    '橄榄油': g => (g<=5?'1茶匙':g<=10?'2茶匙':Math.round(g/5)+'茶匙'),
+    '混合坚果': g => (g<=10?'1小把(约10g)':g<=20?'1小把(约20g)':Math.round(g/10)+'小把'),
+    '番薯': g => (g<=120?'拳头大1个':'大1个'),
+    '红薯': g => (g<=120?'拳头大1个':'大1个'),
+    '土豆': g => (g<=150?'拳头大1个':'1.5个拳头大'),
+    '玉米': g => '1根(约200g)',
+    '香蕉': g => Math.max(1,Math.round(g/120))+'根',
+    '苹果': g => (g<=200?'1个':'1大个'),
+    '西瓜': g => (g<=300?'2块(约300g)':'3块'),
+    '绿叶菜': g => (g<=150?'1把(双手捧)':'2把(双手捧)'),
+    '西兰花': g => (g<=200?'1小棵(双手捧)':'1大棵'),
+    '山药': g => (g<=150?'1小段(食指长)':'2小段'),
+    '南瓜': g => (g<=200?'2块':'3块'),
+    '红枣': g => Math.round(g/5)+'颗(约5g/颗)',
+    '纯牛奶': g => Math.round(g/250)+'盒(250ml)',
+    '脱脂牛奶': g => Math.round(g/250)+'盒(250ml)',
+    '豆浆(无糖)': g => Math.round(g/300)+'杯(300ml)',
+    '豆浆(加糖)': g => Math.round(g/300)+'杯(300ml)',
+    '奶酪': g => Math.round(g/20)+'片(约20g/片)',
+    '橙子': g => (g<=200?'1个':'1大个'),
+    '柚子': g => (g<=200?'2-3瓣':'半只'),
+    '葡萄': g => Math.round(g/10)+'颗',
+    '草莓': g => Math.round(g/15)+'颗',
+    '蓝莓': g => (g<=125?'1小盒':'1.5盒'),
+    '猕猴桃': g => Math.max(1,Math.round(g/80))+'个',
+    '火龙果': g => (g<=200?'半个':'1个'),
+    '梨': g => (g<=200?'1个':'1大个'),
+    '桃子': g => (g<=200?'1个':'1大个'),
+    '樱桃': g => Math.round(g/7)+'颗',
+    '荔枝': g => Math.round(g/20)+'颗',
+    '芒果': g => (g<=150?'1小个':'1个'),
+    '菠萝': g => (g<=100?'1片':'2片'),
+    '哈密瓜': g => (g<=200?'1块':'2块'),
+    '木瓜': g => (g<=200?'半个':'1个'),
+    '小番茄': g => Math.round(g/10)+'颗',
+    '桔子': g => Math.max(1,Math.round(g/100))+'个',
+    '鸡腿': g => (g<=150?'1只':'1大只'),
+    '鸡翅': g => Math.round(g/50)+'只',
+    '鸭肉': g => (g<=100?'半个手掌大':'1个手掌大'),
+    '排骨': g => (g<=100?'2-3块':'4-5块'),
+    '肉丸': g => Math.round(g/25)+'个',
+    '鱼丸': g => Math.round(g/25)+'个',
+    '虾仁': g => (g<=100?'约10只':'约'+Math.round(g/10)+'只'),
+    '带鱼': g => (g<=100?'1段':'2段'),
+    '三文鱼': g => (g<=100?'1薄片':'2薄片'),
+    '鹌鹑蛋': g => Math.round(g/10)+'个',
+    '毛豆': g => (g<=100?'1小碗':'1碗'),
+    '生菜': g => (g<=100?'3-4片':'5-6片'),
+    '木耳': g => (g<=100?'1小碗(泡发)':'1碗'),
+    '海带': g => (g<=100?'1小碗(泡发)':'1碗'),
+    '蘑菇': g => (g<=100?'3-4朵':'5-6朵'),
+    '金针菇': g => (g<=100?'1小把':'1把'),
+    '冬瓜': g => (g<=200?'2块':'3块'),
+    '板栗': g => Math.round(g/10)+'颗',
+    '秋葵': g => Math.round(g/15)+'根(约15g/根)',
+    '芹菜': g => (g<=100?'1大根':'2大根'),
+    '油麦菜': g => (g<=100?'1把(双手捧)':'2把'),
+    '空心菜': g => (g<=100?'1把(双手捧)':'2把'),
+    '菜心': g => (g<=100?'1小把':'2小把'),
+    '芥蓝': g => (g<=100?'1把(双手捧)':'2把'),
+    '茼蒿': g => (g<=100?'1把(双手捧)':'2把'),
+    '韭菜': g => (g<=100?'1小把':'2小把'),
+    '茄子': g => (g<=150?'1根':'1大根'),
+    '青椒': g => (g<=100?'1个':'2个'),
+    '彩椒': g => (g<=150?'1个':'1大个'),
+    '芦笋': g => Math.round(g/20)+'根(约20g/根)',
+    '豆芽': g => (g<=100?'1小碗':'1碗'),
+    '四季豆': g => (g<=100?'1小把':'1把'),
+    '豇豆': g => (g<=100?'1小把':'1把'),
+    '丝瓜': g => (g<=200?'1小段':'1大段'),
+    '苦瓜': g => (g<=150?'半根':'1根'),
+    '西葫芦': g => (g<=150?'半根':'1根'),
+    '莴笋': g => (g<=100?'半根':'1根'),
+    '竹笋': g => (g<=100?'1小块':'2小块'),
+    '洋葱': g => (g<=100?'半个':'1个'),
+    '白萝卜': g => (g<=150?'半根':'1根'),
+    '紫甘蓝': g => (g<=100?'2-3片':'5-6片'),
+    '包菜': g => (g<=100?'3-4片':'5-6片'),
+    '蒜薹': g => (g<=100?'1小把':'1把'),
+    '香菇': g => Math.round(g/30)+'朵',
+    '紫菜': g => (g<=5?'1小片(做汤)':'2小片'),
+};
+
+function volumeHint(name, grams) {
+    if (VOLUME_REF[name]) return VOLUME_REF[name](grams);
+    // fallback: try partial match
+    for (const key in VOLUME_REF) {
+        if (name.includes(key) || key.includes(name)) return VOLUME_REF[key](grams);
+    }
+    return '';
+}
+
+const STORAGE_KEYS = { profile:'nutri_profile', weights:'nutri_weights', mealHistory:'nutri_meal_history', calcHistory:'nutri_calc_history' };
+
+function switchTab(i) {
+    document.querySelectorAll('.tab').forEach((t,idx)=>t.classList.toggle('active',idx===i));
+    document.querySelectorAll('.panel').forEach((p,idx)=>p.classList.toggle('active',idx===i));
+    if(i===4) refreshRecordsTab();
+}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function formatDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function formatDateTime(ts){const d=new Date(ts);return formatDate(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function getStore(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function setStore(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function getConditions(){const c=[];if(document.getElementById('cond-insulin').checked)c.push('insulin');if(document.getElementById('cond-liver').checked)c.push('liver');if(document.getElementById('cond-spleen').checked)c.push('spleen');if(document.getElementById('cond-pregnancy').checked)c.push('pregnancy');return c}
+
+// ==================== 个人资料持久化 ====================
+function saveProfile(){const p={gender:document.getElementById('gender').value,age:document.getElementById('age').value,height:document.getElementById('height').value,weight:document.getElementById('weight').value,targetWeight:document.getElementById('targetWeight').value,activity:document.getElementById('activity').value,conditions:getConditions(),exerciseBoost:document.getElementById('exercise-boost').value,diningMode:document.getElementById('dining-mode').value};setStore(STORAGE_KEYS.profile,p);document.getElementById('profile-tag').style.display='inline-block'}
+function loadProfile(){const p=getStore(STORAGE_KEYS.profile,null);if(!p)return;document.getElementById('gender').value=p.gender||'male';if(p.age)document.getElementById('age').value=p.age;if(p.height)document.getElementById('height').value=p.height;if(p.weight)document.getElementById('weight').value=p.weight;if(p.targetWeight)document.getElementById('targetWeight').value=p.targetWeight;if(p.activity)document.getElementById('activity').value=p.activity;if(p.exerciseBoost)document.getElementById('exercise-boost').value=p.exerciseBoost;if(p.diningMode)document.getElementById('dining-mode').value=p.diningMode;if(p.conditions)p.conditions.forEach(c=>{const el=document.getElementById('cond-'+c);if(el)el.checked=true});document.getElementById('profile-tag').style.display='inline-block'}
+
+// ==================== 食物搜索 ====================
+function searchFood(query) {
+    const results = document.getElementById('food-search-results');
+    if (!query || query.length < 1) { results.classList.remove('show'); return; }
+    const matches = FOOD_DB.filter(f => f.name.includes(query) || f.cat.includes(query)).slice(0, 10);
+    if (matches.length === 0) { results.classList.remove('show'); return; }
+    results.innerHTML = matches.map(f => `<div class="search-item" onclick="selectFood('${f.name}')">${f.name}<span class="food-cat">${f.cat}</span></div>`).join('');
+    results.classList.add('show');
+}
+function selectFood(name) {
+    document.getElementById('food-search').value = name;
+    document.getElementById('food-search-results').classList.remove('show');
+}
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.search-box')) document.getElementById('food-search-results').classList.remove('show');
+});
+
+// ==================== 食物换算（新版）====================
+function doFoodConvert() {
+    const name = document.getElementById('food-search').value.trim();
+    const weight = parseFloat(document.getElementById('food-weight-input').value);
+    if (!name) { showToast('请输入或选择食物'); return; }
+    if (!weight || weight <= 0) { showToast('请输入有效重量'); return; }
+    
+    const food = FOOD_DB.find(f => f.name === name) || FOOD_DB.find(f => f.name.includes(name));
+    if (!food) { showToast('未找到该食物，请重新搜索'); return; }
+    
+    const ratio = weight / 100;
+    const p = (food.p * ratio).toFixed(1);
+    const c = (food.c * ratio).toFixed(1);
+    const f = (food.f * ratio).toFixed(1);
+    const cal = Math.round(food.cal * ratio);
+    
+    // 找同类等价替换
+    const sameCat = FOOD_DB.filter(fd => fd.cat === food.cat && fd.name !== food.name);
+    let exchangeHtml = '';
+    if (sameCat.length > 0) {
+        // 计算等蛋白/等碳水的量
+        const targetP = food.p * ratio;
+        const targetC = food.c * ratio;
+        exchangeHtml = '<div style="margin-top:12px;"><div style="font-weight:bold;font-size:0.85rem;color:#333;margin-bottom:8px;">🔄 等价替换方案</div>';
+        
+        if (food.cat === '蛋白') {
+            exchangeHtml += '<div style="font-size:0.78rem;color:#888;margin-bottom:6px;">提供相同蛋白质(' + p + 'g)的其他食物：</div>';
+            sameCat.forEach(sf => {
+                if (sf.p <= 0) return;
+                const need = (targetP / sf.p * 100).toFixed(0);
+                const sfCal = Math.round(sf.cal * targetP / sf.p);
+                if (need > 500) return;
+                const volP = volumeHint(sf.name, parseFloat(need));
+                exchangeHtml += `<div class="food-item-row"><span class="food-match">${sf.name} ${need}g` + (volP ? ' (' + volP + ')' : '') + `</span><span style="font-size:0.78rem;color:#888;">≈${sfCal}kcal | ${sf.note}</span></div>`;
+            });
+        } else if (food.cat === '碳水') {
+            exchangeHtml += '<div style="font-size:0.78rem;color:#888;margin-bottom:6px;">提供相同碳水(' + c + 'g)的其他食物：</div>';
+            sameCat.forEach(sf => {
+                if (sf.c <= 0) return;
+                const need = (targetC / sf.c * 100).toFixed(0);
+                const sfCal = Math.round(sf.cal * targetC / sf.c);
+                if (need > 500) return;
+                const volC = volumeHint(sf.name, parseFloat(need));
+                exchangeHtml += `<div class="food-item-row"><span class="food-match">${sf.name} ${need}g` + (volC ? ' (' + volC + ')' : '') + `</span><span style="font-size:0.78rem;color:#888;">≈${sfCal}kcal | ${sf.note}</span></div>`;
+            });
+        } else if (food.cat === '奶制品') {
+            exchangeHtml += '<div style="font-size:0.78rem;color:#888;margin-bottom:6px;">提供相同蛋白质(' + p + 'g)的其他饮品/奶制品：</div>';
+            sameCat.forEach(sf => {
+                if (sf.p <= 0) return;
+                const need = (targetP / sf.p * 100).toFixed(0);
+                const sfCal = Math.round(sf.cal * targetP / sf.p);
+                if (need > 1000) return;
+                const vol = volumeHint(sf.name, parseFloat(need));
+                exchangeHtml += `<div class="food-item-row"><span class="food-match">${sf.name} ${need}g` + (vol ? ' (' + vol + ')' : '') + `</span><span style="font-size:0.78rem;color:#888;">≈${sfCal}kcal | ${sf.note}</span></div>`;
+            });
+        } else if (food.cat === '蔬菜') {
+            exchangeHtml += '<div style="font-size:0.78rem;color:#888;margin-bottom:6px;">等热量替代：</div>';
+            sameCat.forEach(sf => {
+                if (sf.cal <= 0) return;
+                const need = (cal / sf.cal * 100).toFixed(0);
+                if (need > 1000) return;
+                const vol = volumeHint(sf.name, parseFloat(need));
+                exchangeHtml += `<div class="food-item-row"><span class="food-match">${sf.name} ${need}g` + (vol ? ' (' + vol + ')' : '') + `</span><span style="font-size:0.78rem;color:#888;">≈${cal}kcal | ${sf.note}</span></div>`;
+            });
+        } else if (food.cat === '油脂') {
+            exchangeHtml += '<div style="font-size:0.78rem;color:#888;margin-bottom:6px;">等热量替代：</div>';
+            sameCat.forEach(sf => {
+                if (sf.cal <= 0) return;
+                const need = (cal / sf.cal * 100).toFixed(0);
+                if (need > 500) return;
+                exchangeHtml += `<div class="food-item-row"><span class="food-match">${sf.name} ${need}g</span><span style="font-size:0.78rem;color:#888;">≈${cal}kcal | ${sf.note}</span></div>`;
+            });
+        }
+        exchangeHtml += '</div>';
+    }
+    
+    let html = '<div class="result-box"><div class="result-title">🥗 ' + food.name + ' ' + weight + 'g 营养信息</div>';
+    html += '<div class="result-item"><span class="label">热量</span><span class="value" style="color:#E53935;">' + cal + ' kcal</span></div>';
+    html += '<div class="result-item"><span class="label">蛋白质</span><span class="value">' + p + ' g</span></div>';
+    html += '<div class="result-item"><span class="label">碳水化合物</span><span class="value">' + c + ' g</span></div>';
+    html += '<div class="result-item"><span class="label">脂肪</span><span class="value">' + f + ' g</span></div>';
+    if (food.note) html += '<div style="font-size:0.78rem;color:#888;margin-top:6px;">💡 ' + food.note + '</div>';
+    html += exchangeHtml;
+    html += '</div>';
+    
+    document.getElementById('convert-result').innerHTML = html;
+    document.getElementById('convert-result').style.display = 'block';
+    showToast('换算完成！');
+}
+
+// ==================== 餐单分析（新版）====================
+function analyzeMeal() {
+    const input = document.getElementById('meal-input').value.trim();
+    if (!input) { showToast('请输入餐单内容'); return; }
+    
+    const lines = input.split('\n').filter(l => l.trim());
+    const allMatched = [];
+    const allUnmatched = [];
+    
+    lines.forEach(line => {
+        const result = parseMealLine(line);
+        allMatched.push(...result.matched);
+        allUnmatched.push(...result.unmatched);
+    });
+    
+    // 汇总
+    let totalCal = 0, totalP = 0, totalC = 0, totalF = 0;
+    allMatched.forEach(m => { totalCal += m.calorie; totalP += m.protein; totalC += m.carb; totalF += m.fat; });
+    totalP = +totalP.toFixed(1); totalC = +totalC.toFixed(1); totalF = +totalF.toFixed(1);
+    
+    const targetCal = nutritionData.targetCal || 1800;
+    const targetP = nutritionData.proteinMin || 60;
+    const targetC = nutritionData.carbMax || 130;
+    const calDiff = totalCal - targetCal;
+    
+    // 营养素比例
+    const pRatio = totalCal > 0 ? (totalP * 4 / totalCal * 100).toFixed(0) : 0;
+    const cRatio = totalCal > 0 ? (totalC * 4 / totalCal * 100).toFixed(0) : 0;
+    const fRatio = totalCal > 0 ? (totalF * 9 / totalCal * 100).toFixed(0) : 0;
+    
+    let suggestion = '';
+    if (calDiff > 200) suggestion = '⚠️ 热量偏高（超出目标' + calDiff + 'kcal），建议减少主食和油脂';
+    else if (calDiff < -200) suggestion = '⚠️ 热量偏低（低于目标' + Math.abs(calDiff) + 'kcal），可能影响代谢';
+    else suggestion = '✅ 热量摄入较为合理';
+    if (totalP - targetP < -10) suggestion += '\n• 蛋白质不足（差' + Math.abs(totalP - targetP).toFixed(0) + 'g），建议增加鸡胸/鱼虾/豆腐';
+    if (totalC - targetC > 20) suggestion += '\n• 碳水偏高（超出上限' + (totalC - targetC).toFixed(0) + 'g），建议减少精制碳水';
+    if (totalP > 0 && totalP * 4 / totalCal < 0.25) suggestion += '\n• 蛋白质比例过低（' + pRatio + '%），建议提升至30%以上';
+    
+    let html = '<div class="analysis-result"><h4>📊 分析结果</h4>';
+    html += '<div class="result-item"><span class="label">总热量</span><span class="value" style="color:' + (calDiff > 200 ? '#E53935' : calDiff < -200 ? '#FF9800' : 'var(--primary-dark)') + ';">' + totalCal + ' kcal</span></div>';
+    html += '<div class="result-item"><span class="label">蛋白质</span><span class="value">' + totalP + 'g (' + pRatio + '%)</span></div>';
+    html += '<div class="result-item"><span class="label">碳水化合物</span><span class="value">' + totalC + 'g (' + cRatio + '%)</span></div>';
+    html += '<div class="result-item"><span class="label">脂肪</span><span class="value">' + totalF + 'g (' + fRatio + '%)</span></div>';
+    
+    // 进度条
+    html += '<div style="margin-top:10px;">';
+    html += '<div style="font-size:0.78rem;color:#888;margin-bottom:2px;">蛋白质 ' + pRatio + '%</div><div class="nutri-bar"><div class="nutri-bar-fill" style="width:' + Math.min(pRatio, 100) + '%;background:#4CAF50;"></div></div>';
+    html += '<div style="font-size:0.78rem;color:#888;margin-bottom:2px;margin-top:6px;">碳水 ' + cRatio + '%</div><div class="nutri-bar"><div class="nutri-bar-fill" style="width:' + Math.min(cRatio, 100) + '%;background:#FF9800;"></div></div>';
+    html += '<div style="font-size:0.78rem;color:#888;margin-bottom:2px;margin-top:6px;">脂肪 ' + fRatio + '%</div><div class="nutri-bar"><div class="nutri-bar-fill" style="width:' + Math.min(fRatio, 100) + '%;background:#E53935;"></div></div>';
+    html += '</div>';
+    
+    html += '<div class="suggestion"><div class="suggestion-title">💡 分析与建议</div><p style="font-size:0.82rem;white-space:pre-line;">' + suggestion + '</p></div></div>';
+    
+    // 逐项明细
+    if (allMatched.length > 0) {
+        html += '<div class="meal-detail"><div class="meal-detail-title">📋 识别明细（共' + allMatched.length + '项）</div>';
+        allMatched.forEach(m => {
+            html += '<div class="food-item-row"><div><span class="food-match">' + m.matchedName + '</span> ' + m.grams + 'g</div><div style="font-size:0.78rem;color:#888;">' + m.calorie + 'kcal | 蛋白' + m.protein + 'g | 碳水' + m.carb + 'g | 脂肪' + m.fat + 'g</div></div>';
+        });
+        html += '</div>';
+    }
+    
+    // 未匹配项
+    if (allUnmatched.length > 0) {
+        html += '<div style="margin-top:10px;padding:10px;background:#FFF3E0;border-radius:8px;font-size:0.82rem;">';
+        html += '<div style="font-weight:bold;color:#E65100;margin-bottom:4px;">⚠️ 未能识别</div>';
+        allUnmatched.forEach(u => { html += '<div class="food-unmatch">• ' + u + '</div>'; });
+        html += '<div style="font-size:0.75rem;color:#888;margin-top:6px;">提示：尝试写法如"120g熟鸡胸肉"、"2个鸡蛋"、"100g米饭"</div>';
+        html += '</div>';
+    }
+    
+    document.getElementById('analysis-result').innerHTML = html;
+    document.getElementById('analysis-result').style.display = 'block';
+    showToast('分析完成！识别' + allMatched.length + '项，未识别' + allUnmatched.length + '项');
+}
+
+// ==================== 配餐计算 ====================
+function calculateNutrition(){
+    const gender=document.getElementById('gender').value,age=parseInt(document.getElementById('age').value),height=parseFloat(document.getElementById('height').value),weight=parseFloat(document.getElementById('weight').value),targetWeight=parseFloat(document.getElementById('targetWeight').value),activity=document.getElementById('activity').value,conditions=getConditions();
+    if(!age||!height||!weight||!targetWeight){showToast('请填写完整信息');return}
+    let bmr;if(gender==='male')bmr=10*weight+6.25*height-5*age+5;else bmr=10*weight+6.25*height-5*age-161;
+    const am={sedentary:1.2,light:1.375,moderate:1.55,heavy:1.725};const tdee=bmr*am[activity];
+    let targetCal=tdee-500;if(conditions.includes('insulin')||conditions.includes('liver'))targetCal=tdee-400;
+    // 运动加速：降低餐单热量 + 要求运动消耗
+    const exerciseBoost=document.getElementById('exercise-boost').value;
+    const diningMode=document.getElementById('dining-mode').value;
+    const exerciseBurn={none:0,light:200,moderate:350,heavy:500}[exerciseBoost]||0;
+    const exerciseLabel={none:'',light:'快走30分钟(≈200kcal)',moderate:'运动45-60分钟(≈350kcal)',heavy:'运动60分钟+(≈500kcal)'}[exerciseBoost]||'';
+    if(exerciseBoost!=='none'){targetCal=targetCal-150;}
+    const totalDeficit=(tdee-targetCal)+exerciseBurn;
+    const proteinMin=weight*1.2,proteinMax=weight*1.6,carbMax=(targetCal*0.35)/4,fatMax=(targetCal*0.25)/9,water=gender==='male'?weight*35:weight*30;
+    nutritionData={gender,age,height,weight,targetWeight,bmr:Math.round(bmr),tdee:Math.round(tdee),targetCal:Math.round(targetCal),proteinMin:Math.round(proteinMin),proteinMax:Math.round(proteinMax),carbMax:Math.round(carbMax),fatMax:Math.round(fatMax),water:Math.round(water),conditions,exerciseBoost,exerciseBurn,totalDeficit,diningMode};
+    let html='<div class="result-box"><div class="result-title">📊 您的营养指标</div>';
+    html+='<div class="result-item"><span class="label">基础代谢率 (BMR)</span><span class="value">'+nutritionData.bmr+' kcal</span></div>';
+    html+='<div class="result-item"><span class="label">每日总消耗 (TDEE)</span><span class="value">'+nutritionData.tdee+' kcal</span></div>';
+    html+='<div class="result-item"><span class="label">目标热量（减脂）</span><span class="value" style="color:#E53935;">'+nutritionData.targetCal+' kcal</span></div>';
+    // 预计达成目标时间
+    const weightDiff=weight-targetWeight;
+    if(weightDiff>0){
+        const baseMonthlyRate=conditions.includes('insulin')||conditions.includes('liver')?2.5:3.0;const monthlyRate=exerciseBoost==='heavy'?baseMonthlyRate+2:exerciseBoost==='moderate'?baseMonthlyRate+1.5:exerciseBoost==='light'?baseMonthlyRate+0.8:baseMonthlyRate;
+        const months=Math.ceil(weightDiff/monthlyRate*10)/10;
+        const weeks=Math.ceil(months*4.33);
+        const targetDate=new Date();targetDate.setDate(targetDate.getDate()+weeks*7);
+        const dateStr=targetDate.getFullYear()+'年'+(targetDate.getMonth()+1)+'月'+targetDate.getDate()+'日';
+        html+='<div class="result-item" style="background:#FFF3E0;border-radius:8px;padding:8px 12px;margin:4px 0;"><span class="label">📍 预计达成目标</span><span class="value">约'+months+'个月（'+dateStr+'）</span><div style="font-size:0.72rem;color:#999;margin-top:2px;">每月减'+monthlyRate+'kg，严格按餐单执行可达标</div></div>';
+    }
+    html+='<div class="result-item"><span class="label">蛋白质需求</span><span class="value">'+nutritionData.proteinMin+'-'+nutritionData.proteinMax+' g</span></div>';
+    html+='<div class="result-item"><span class="label">碳水上限</span><span class="value">≤ '+nutritionData.carbMax+' g</span></div>';
+    html+='<div class="result-item"><span class="label">脂肪上限</span><span class="value">≤ '+nutritionData.fatMax+' g</span></div>';
+    html+='<div class="result-item"><span class="label">建议饮水量</span><span class="value">'+nutritionData.water+' ml</span></div>';
+    html+='<button class="copy-btn" onclick="copyResult()">📋 复制结果</button></div>';
+    document.getElementById('calc-result').innerHTML=html;document.getElementById('calc-result').style.display='block';
+    saveProfile();saveCalcHistory(nutritionData);showToast('计算完成！已保存到记录');
+}
+function copyResult(){const text='【AI营养师报告】\n性别：'+(nutritionData.gender==='male'?'男':'女')+'\n年龄：'+nutritionData.age+'岁\n身高：'+nutritionData.height+'cm\n当前体重：'+nutritionData.weight+'kg\n目标体重：'+nutritionData.targetWeight+'kg\n\n📊 营养指标：\n• BMR：'+nutritionData.bmr+' kcal\n• TDEE：'+nutritionData.tdee+' kcal\n• 目标热量：'+nutritionData.targetCal+' kcal\n• 蛋白质：'+nutritionData.proteinMin+'-'+nutritionData.proteinMax+'g\n• 碳水上限：≤'+nutritionData.carbMax+'g\n• 脂肪上限：≤'+nutritionData.fatMax+'g\n• 饮水量：'+nutritionData.water+'ml';navigator.clipboard.writeText(text).then(()=>showToast('已复制'))}
+
+// ==================== 6餐方案 ====================
+function findFood(name){return FOOD_DB.find(f=>f.name===name)||FOOD_DB.find(f=>f.name.includes(name))}
+function foodCal(name,grams){const f=findFood(name);if(!f)return 0;return Math.round(f.cal*grams/100)}
+function foodP(name,grams){const f=findFood(name);if(!f)return 0;return (f.p*grams/100).toFixed(1)}
+function generateMealPlan(){
+    if(!nutritionData.targetCal){showToast('请先在"配餐计算"中完成计算');switchTab(0);return}
+    const tc=nutritionData.targetCal,cond=nutritionData.conditions||[],isI=cond.includes('insulin'),isL=cond.includes('liver'),isS=cond.includes('spleen');
+    const dm=nutritionData.diningMode||'home',isCanteen=dm==='canteen',isTakeout=dm==='takeout';
+    const carbPct=isI?0.30:0.35;
+    const bk=Math.round(tc*.28),s1=Math.round(tc*.06),lu=Math.round(tc*.32),s2=Math.round(tc*.09),di=Math.round(tc*.22),s3=Math.round(tc*.03);
+    // 动态计算各餐食物克数（基于FOOD_DB实际热量）
+    // 早餐: 鸡蛋+牛奶+碳水+蔬菜
+    const eggG=Math.min(Math.max(Math.round(bk*0.35/foodCal('鸡蛋',100)*100/10)*10,50),120);
+    const milkG=Math.min(Math.max(Math.round(bk*0.20/foodCal('牛奶',100)*100/50)*50,150),300);
+    const carbG=Math.min(Math.max(Math.round(bk*0.35/foodCal('全麦面包',100)*100/5)*5,25),80);
+    const vegG=80;
+    // 加餐1: 酸奶+坚果
+    const yogurtG=Math.min(Math.max(Math.round(s1*0.6/foodCal('无糖酸奶',100)*100/25)*25,75),150);
+    const nutG=Math.min(Math.max(Math.round(s1*0.35/foodCal('混合坚果',100)*100/5)*5,5),20);
+    // 午餐: 米饭+蛋白质+蔬菜+油
+    const riceG=Math.min(Math.max(Math.round(lu*0.30/foodCal('米饭',100)*100/10)*10,80),200);
+    const meatG=Math.min(Math.max(Math.round(lu*0.35/foodCal('熟鸡胸肉',100)*100/10)*10,80),200);
+    const luVegG=Math.min(Math.max(Math.round(lu*0.10/foodCal('绿叶菜',100)*100/50)*50,150),300);
+    const oilG=Math.min(Math.max(Math.round(lu*0.18/foodCal('橄榄油',100)*100/5)*5,5),15);
+    // 加餐2: 肉干+坚果
+    const meatDryG=Math.min(Math.max(Math.round(s2*0.7/foodCal('牛肉干',100)*100/5)*5,15),50);
+    const nut2G=Math.min(Math.max(Math.round(s2*0.25/foodCal('混合坚果',100)*100/5)*5,5),20);
+    // 晚餐: 鱼虾+蔬菜 (低碳)
+    const fishG=Math.min(Math.max(Math.round(di*0.40/foodCal('熟鱼',100)*100/10)*10,100),250);
+    const diVegG=Math.min(Math.max(Math.round(di*0.15/foodCal('西兰花',100)*100/50)*50,200),400);
+    const diOilG=Math.min(Math.max(Math.round(di*0.20/foodCal('橄榄油',100)*100/5)*5,5),10);
+    // 加餐3: 肉干
+    const mdG=Math.min(Math.max(Math.round(s3*0.8/foodCal('肉干(黑椒味)',100)*100/5)*5,15),50);
+    // 计算实际热量
+    const bkActual=foodCal('鸡蛋',eggG)+foodCal('牛奶',milkG)+foodCal('全麦面包',carbG)+foodCal('绿叶菜',vegG);
+    const s1Actual=foodCal('无糖酸奶',yogurtG)+foodCal('混合坚果',nutG);
+    const luActual=foodCal('米饭',riceG)+foodCal('熟鸡胸肉',meatG)+foodCal('绿叶菜',luVegG)+foodCal('橄榄油',oilG);
+    const s2Actual=foodCal('牛肉干',meatDryG)+foodCal('混合坚果',nut2G);
+    const diActual=foodCal('熟鱼',fishG)+foodCal('西兰花',diVegG)+foodCal('橄榄油',diOilG);
+    const s3Actual=foodCal('肉干(黑椒味)',mdG);
+    const totalActual=bkActual+s1Actual+luActual+s2Actual+diActual+s3Actual;
+    const totalP=[['鸡蛋',eggG],['牛奶',milkG],['熟鸡胸肉',meatG],['熟鱼',fishG],['牛肉干',meatDryG],['肉干(黑椒味)',mdG],['无糖酸奶',yogurtG]].reduce((s,pair)=>s+parseFloat(foodP(pair[0],pair[1])||0),0);
+    let html='\u003cdiv class="card"\u003e\u003cdiv class="card-title"\u003e🍽️ 6餐制配餐方案\u003c/div\u003e\u003cp style="font-size:0.78rem;color:#666;margin-bottom:8px;"\u003e每日目标：'+tc+' kcal | '+({home:'👨‍🍳自制餐',canteen:'🍽️食堂餐',takeout:'🥡外卖餐'})[dm]+' | 碳水比例：'+(isI?'30-35%':'35%')+'\u003c/p\u003e';
+    html+='\u003cdiv class="meal-plan"\u003e';
+    // 早餐
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e🌅 早餐 7-8点 (~'+bkActual+'kcal, 28%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+='蛋白质：'+eggG+'g鸡蛋('+volumeHint('鸡蛋',eggG)+') + '+milkG+'ml牛奶('+volumeHint('牛奶',milkG)+')\u003cbr\u003e';
+    html+='碳水：'+carbG+'g'+(isCanteen?'馒头/菜包/鸡蛋饼('+volumeHint('馒头',carbG)+')':isTakeout?'包子/烧饼/煎饼果子('+volumeHint('肉包',carbG)+')':'全麦面包('+volumeHint('全麦面包',carbG)+')')+'\u003cbr\u003e';
+    html+='蔬果：'+vegG+'g蔬菜('+volumeHint('绿叶菜',vegG)+')\u003cbr\u003e'; html+='\u003cspan style="font-size:0.75rem;color:#888;"\u003e💡替换：牛奶↔豆浆↔脱脂牛奶 | 鸡蛋↔3个鹌鹑蛋\u003c/span\u003e\u003c/div\u003e\u003c/div\u003e';
+    // 加餐1
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e🍎 加餐1 10点 (~'+s1Actual+'kcal, 6%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+=yogurtG+'g无糖酸奶('+volumeHint('无糖酸奶',yogurtG)+') + '+nutG+'g坚果('+volumeHint('混合坚果',nutG)+')'+(isCanteen||isTakeout?' 🎒建议自带':'')+'\u003cbr\u003e\u003cspan style="font-size:0.75rem;color:#888;"\u003e💡替换：酸奶↔纯牛奶 | 坚果↔核桃3个\u003c/span\u003e\u003c/div\u003e\u003c/div\u003e';
+    // 午餐
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e☀️ 午餐 12-13点 (~'+luActual+'kcal, 32%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+='主食：'+riceG+'g米饭('+volumeHint('米饭',riceG)+')'+(isCanteen?'(打半份)':isTakeout?'(只吃半份)':'或杂粮饭')+'\u003cspan style="font-size:0.75rem;color:#888;"\u003e 💡等量可换：红薯/玉米/土豆\u003c/span\u003e\u003cbr\u003e';
+    html+='蛋白质：'+meatG+'g'+(isCanteen?'卤鸡腿/蒸鱼/豆腐':isTakeout?'鸡腿/鱼/虾':'熟鸡胸')+'('+volumeHint('熟鸡胸肉',meatG)+')\u003cspan style="font-size:0.75rem;color:#888;"\u003e 💡等量可换：瘦牛肉/虾仁/豆腐\u003c/span\u003e\u003cbr\u003e';
+    html+='蔬菜：'+luVegG+'g绿叶菜('+volumeHint('绿叶菜',luVegG)+')\u003cbr\u003e';
+    html+='烹调油：'+oilG+'g('+volumeHint('橄榄油',oilG)+')'+(isCanteen||isTakeout?' ⚠️偏油菜过水再吃':'')+'\u003c/div\u003e\u003c/div\u003e';
+    // 加餐2
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e🥜 加餐2 15点 (~'+s2Actual+'kcal, 9%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+=meatDryG+'g牛肉干('+volumeHint('牛肉干',meatDryG)+')\u003cbr\u003e或 '+nut2G+'g混合坚果('+volumeHint('混合坚果',nut2G)+')\u003c/div\u003e\u003c/div\u003e';
+    // 晚餐
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e🌙 晚餐 18-19点 (~'+diActual+'kcal, 22%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+='蛋白质：'+fishG+'g'+(isCanteen?'清蒸鱼/白灼虾/卤牛肉':isTakeout?'清蒸鱼/虾(备注少油)':'鱼虾')+'('+volumeHint('熟鱼',fishG)+')\u003cspan style="font-size:0.75rem;color:#888;"\u003e 💡等量可换：去皮鸡腿/豆腐/瘦猪肉\u003c/span\u003e\u003cbr\u003e';
+    html+='蔬菜：'+diVegG+'g西兰花('+volumeHint('西兰花',diVegG)+')\u003cbr\u003e';
+    html+='烹调油：'+diOilG+'g('+volumeHint('橄榄油',diOilG)+')'+(isI?'\u003cbr\u003e\u003cspan style="color:#FF9800;"\u003e⚠️ 进食顺序：菜→肉→（极少量）碳水\u003c/span\u003e':'')+'\u003c/div\u003e\u003c/div\u003e';
+    // 加餐3
+    html+='\u003cdiv class="meal-item"\u003e\u003cdiv class="meal-time"\u003e🌛 加餐3 19点后·按需 (~'+s3Actual+'kcal, 3%)\u003c/div\u003e\u003cdiv class="meal-desc"\u003e';
+    html+='可选：'+mdG+'g肉干('+volumeHint('肉干(黑椒味)',mdG)+')（不饿可不吃）'+(isS?'\u003cbr\u003e\u003cspan style="color:#FF9800;"\u003e⚠️ 脾胃虚弱：建议温热后食用\u003c/span\u003e':'')+'\u003c/div\u003e\u003c/div\u003e';
+    // // 用餐方式实战建议
+    if(isCanteen){
+        html+='<div style="margin-top:10px;padding:10px;background:#E8F5E9;border-radius:8px;font-size:0.82rem;"><div style="font-weight:bold;color:#2E7D32;margin-bottom:6px;">🍽️ 食堂餐要点</div><ul style="margin-left:16px;line-height:1.7;"><li>打菜要求"少油少盐"，菜过水涮一下</li><li>主食只打半份，蛋白质选蒸/煮/卤</li><li>加餐自带：肉干+坚果比食堂零食靠谱</li><li>食堂菜偏油：实际热量比估算+50~100kcal</li></ul></div>';
+    } else if(isTakeout){
+        html+='<div style="margin-top:10px;padding:10px;background:#FFF3E0;border-radius:8px;font-size:0.82rem;"><div style="font-weight:bold;color:#E65100;margin-bottom:6px;">🥡 外卖生存指南</div><ul style="margin-left:16px;line-height:1.7;"><li>优选：沙县鸡腿饭(去皮)、轻食沙拉、清汤麻辣烫(多菜少丸)</li><li>备注"少油少盐不要酱"，酱汁单独装</li><li>米饭只吃一半，菜过水再吃</li><li>外卖份量大：按餐单克数吃，多余别硬撑</li></ul></div>';
+    } else {
+        html+='<div style="margin-top:10px;padding:10px;background:#E3F2FD;border-radius:8px;font-size:0.82rem;"><div style="font-weight:bold;color:#1565C0;margin-bottom:6px;">👨‍🍳 自制餐要点</div><ul style="margin-left:16px;line-height:1.7;"><li>按餐单克数精确称重，控油最准</li><li>烹调：蒸>煮>炖>少油炒，拒绝油炸</li><li>一次备餐2-3天份，省时又可控</li><li>调味：盐≤5g/天，醋/黑胡椒随意</li></ul></div>';
+    }
+    // 汇总统计
+    html+='\u003cdiv style="margin-top:10px;padding:10px;background:#E8F5E9;border-radius:8px;font-size:0.82rem;"\u003e';
+    html+='📊 实际合计：~'+totalActual+' kcal（目标'+tc+'） | 蛋白质≈'+totalP.toFixed(0)+'g（需'+nutritionData.proteinMin+'-'+nutritionData.proteinMax+'g）';
+    html+='\u003c/div\u003e';
+    html+='\u003c/div\u003e';
+    // 特殊体质提示
+    if(isI||isL||isS){html+='\u003cdiv class="special-note"\u003e';if(isI)html+='\u003cdiv class="special-note-title"\u003e⚡ 胰岛素抵抗特别提示\u003c/div\u003e\u003cul style="font-size:0.82rem;margin-left:16px;"\u003e\u003cli\u003e碳水比例降至30-35%，优选低GI食物\u003c/li\u003e\u003cli\u003e严格控制水果量（每天不超过200g）\u003c/li\u003e\u003cli\u003e每餐必须先吃蔬菜和蛋白质，最后吃碳水\u003c/li\u003e\u003cli\u003e餐后30分钟轻度运动有助于血糖控制\u003c/li\u003e\u003c/ul\u003e';if(isL)html+='\u003cdiv class="special-note-title"\u003e🫀 脂肪肝护肝食材推荐\u003c/div\u003e\u003cul style="font-size:0.82rem;margin-left:16px;"\u003e\u003cli\u003e优质蛋白：深海鱼、鸡蛋、豆制品\u003c/li\u003e\u003cli\u003e护肝蔬菜：西兰花、菠菜、胡萝卜\u003c/li\u003e\u003cli\u003e养肝食材：枸杞、山楂、菊花茶\u003c/li\u003e\u003cli\u003e避免：酒精、高糖食品、油炸食品\u003c/li\u003e\u003c/ul\u003e';if(isS)html+='\u003cdiv class="special-note-title"\u003e🫃 脾胃虚弱调养提示\u003c/div\u003e\u003cul style="font-size:0.82rem;margin-left:16px;"\u003e\u003cli\u003e饮水温度：保持在40度左右，忌冷饮\u003c/li\u003e\u003cli\u003e避免生冷食物，沙拉需温水浸泡\u003c/li\u003e\u003cli\u003e细嚼慢咽，每口咀嚼20-30次\u003c/li\u003e\u003cli\u003e少吃多餐，定时定量\u003c/li\u003e\u003c/ul\u003e';html+='\u003c/div\u003e'}
+    html+='\u003cbutton class="copy-btn" onclick="copyMealPlan()"\u003e📋 复制餐单\u003c/button\u003e\u003c/div\u003e';
+    document.getElementById('meal-plan-result').innerHTML=html;document.getElementById('meal-plan-result').style.display='block';
+    saveMealHistory(tc);showToast('方案已生成！已保存到记录');
+}
+function copyMealPlan(){const text=document.querySelector('#meal-plan-result .meal-plan').innerText;navigator.clipboard.writeText('【AI营养师6餐制配餐方案】\n'+text).then(()=>showToast('已复制'))}
+
+// ==================== 体重追踪 ====================
+function saveWeight(){const w=parseFloat(document.getElementById('today-weight').value);if(!w||w<30||w>300){showToast('请输入有效体重');return}const ws=getStore(STORAGE_KEYS.weights,[]);const today=formatDate(new Date());const idx=ws.findIndex(e=>e.date===today);if(idx>=0)ws[idx].weight=w;else ws.push({date:today,weight:w,ts:Date.now()});ws.sort((a,b)=>a.date.localeCompare(b.date));setStore(STORAGE_KEYS.weights,ws);document.getElementById('today-weight').value='';showToast('体重已记录：'+w+'kg');refreshRecordsTab()}
+function renderWeightTrend(){const ws=getStore(STORAGE_KEYS.weights,[]);const ct=document.getElementById('weight-trend');const hc=document.getElementById('weight-history');if(ws.length===0){ct.innerHTML='<div class="empty-state">暂无体重记录，开始记录吧 📝</div>';hc.innerHTML='';return}const latest=ws[ws.length-1],first=ws[0],tc=(latest.weight-first.weight).toFixed(1);let s='<div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">';s+='<div style="flex:1;min-width:100px;background:#E8F5E9;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:0.75rem;color:#888;">当前体重</div><div style="font-size:1.3rem;font-weight:bold;color:var(--primary-dark);">'+latest.weight+' <span style="font-size:0.8rem;">kg</span></div></div>';s+='<div style="flex:1;min-width:100px;background:#E3F2FD;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:0.75rem;color:#888;">累计变化</div><div style="font-size:1.3rem;font-weight:bold;color:'+(tc<=0?'var(--primary)':'var(--danger)')+';">'+(tc<=0?'📉':'📈')+' '+tc+' <span style="font-size:0.8rem;">kg</span></div></div>';if(nutritionData.targetWeight){const r=(latest.weight-nutritionData.targetWeight).toFixed(1);s+='<div style="flex:1;min-width:100px;background:#FFF3E0;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:0.75rem;color:#888;">距目标</div><div style="font-size:1.3rem;font-weight:bold;color:#E65100;">'+(r>0?r:'0')+' <span style="font-size:0.8rem;">kg</span></div></div>'}s+='</div><canvas id="weight-canvas" width="540" height="160" style="width:100%;height:160px;border-radius:8px;background:#fafafa;"></canvas>';ct.innerHTML=s;setTimeout(()=>drawWC(ws),50);const recent=ws.slice(-10).reverse();let h='';recent.forEach((e,i)=>{let cs='';if(i<recent.length-1){const d=(e.weight-recent[i+1].weight).toFixed(1);cs='<span class="weight-change '+(d<=0?'down':'up')+'">'+(d>0?'+':'')+d+'</span>'}h+='<div class="weight-entry"><span style="color:#888;font-size:0.78rem;">'+e.date+'</span><span><span class="weight-val">'+e.weight+' kg</span>'+cs+'</span></div>'});hc.innerHTML=h}
+function drawWC(ws){const canvas=document.getElementById('weight-canvas');if(!canvas)return;const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;canvas.width=canvas.offsetWidth*dpr;canvas.height=160*dpr;ctx.scale(dpr,dpr);const W=canvas.offsetWidth,H=160;if(ws.length<2){ctx.font='14px sans-serif';ctx.fillStyle='#aaa';ctx.textAlign='center';ctx.fillText('再记录1次即可显示趋势线',W/2,H/2);return}const vals=ws.map(w=>w.weight),minV=Math.min(...vals)-0.5,maxV=Math.max(...vals)+0.5,range=maxV-minV||1,pX=40,pY=20,pW=W-pX*2,pH=H-pY*2;ctx.strokeStyle='#e8e8e8';ctx.lineWidth=0.5;for(let i=0;i<=4;i++){const y=pY+pH*i/4;ctx.beginPath();ctx.moveTo(pX,y);ctx.lineTo(W-pX,y);ctx.stroke();ctx.font='10px sans-serif';ctx.fillStyle='#aaa';ctx.textAlign='right';ctx.fillText((maxV-range*i/4).toFixed(1),pX-4,y+3)}ctx.strokeStyle='#4CAF50';ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();ws.forEach((e,i)=>{const x=pX+(pW*i/(ws.length-1)),y=pY+pH*(1-(e.weight-minV)/range);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke();ws.forEach((e,i)=>{const x=pX+(pW*i/(ws.length-1)),y=pY+pH*(1-(e.weight-minV)/range);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#2E7D32';ctx.fill()});ctx.font='10px sans-serif';ctx.fillStyle='#aaa';ctx.textAlign='center';ctx.fillText(ws[0].date.slice(5),pX,H-4);ctx.fillText(ws[ws.length-1].date.slice(5),W-pX,H-4)}
+
+// ==================== 历史记录 ====================
+function saveMealHistory(tc){const h=getStore(STORAGE_KEYS.mealHistory,[]);h.push({ts:Date.now(),date:formatDateTime(Date.now()),targetCal:tc,summary:tc+'kcal方案'});if(h.length>50)h.splice(0,h.length-50);setStore(STORAGE_KEYS.mealHistory,h)}
+function saveCalcHistory(d){const h=getStore(STORAGE_KEYS.calcHistory,[]);h.push({ts:Date.now(),date:formatDateTime(Date.now()),bmr:d.bmr,tdee:d.tdee,targetCal:d.targetCal,weight:d.weight,targetWeight:d.targetWeight,summary:d.weight+'kg→'+d.targetWeight+'kg, 目标'+d.targetCal+'kcal'});if(h.length>50)h.splice(0,h.length-50);setStore(STORAGE_KEYS.calcHistory,h)}
+function renderMealHistory(){const h=getStore(STORAGE_KEYS.mealHistory,[]);const c=document.getElementById('meal-history');if(h.length===0){c.innerHTML='<div class="empty-state">暂无配餐记录</div>';return}let html='';h.slice().reverse().forEach((item,i)=>{html+='<div class="history-item"><div><div class="history-summary">'+item.summary+'</div><div class="history-date">'+item.date+'</div></div><div class="history-actions"><button class="btn-del" onclick="deleteMealHistory('+(h.length-1-i)+')">删除</button></div></div>'});c.innerHTML=html}
+function renderCalcHistory(){const h=getStore(STORAGE_KEYS.calcHistory,[]);const c=document.getElementById('calc-history');if(h.length===0){c.innerHTML='<div class="empty-state">暂无计算记录</div>';return}let html='';h.slice().reverse().forEach((item,i)=>{html+='<div class="history-item"><div><div class="history-summary">'+item.summary+'</div><div class="history-detail">BMR '+item.bmr+' / TDEE '+item.tdee+'</div><div class="history-date">'+item.date+'</div></div><div class="history-actions"><button class="btn-del" onclick="deleteCalcHistory('+(h.length-1-i)+')">删除</button></div></div>'});c.innerHTML=html}
+function deleteMealHistory(i){const h=getStore(STORAGE_KEYS.mealHistory,[]);h.splice(i,1);setStore(STORAGE_KEYS.mealHistory,h);renderMealHistory();showToast('已删除')}
+function deleteCalcHistory(i){const h=getStore(STORAGE_KEYS.calcHistory,[]);h.splice(i,1);setStore(STORAGE_KEYS.calcHistory,h);renderCalcHistory();showToast('已删除')}
+function refreshRecordsTab(){renderWeightTrend();renderMealHistory();renderCalcHistory()}
+
+// ==================== 数据管理 ====================
+function exportAllData(){const d={exportTime:formatDateTime(Date.now()),profile:getStore(STORAGE_KEYS.profile,{}),weights:getStore(STORAGE_KEYS.weights,[]),mealHistory:getStore(STORAGE_KEYS.mealHistory,[]),calcHistory:getStore(STORAGE_KEYS.calcHistory,[])};document.getElementById('export-text').value=JSON.stringify(d,null,2);document.getElementById('export-area').style.display='block';showToast('数据已导出')}
+function copyExport(){navigator.clipboard.writeText(document.getElementById('export-text').value).then(()=>showToast('已复制'))}
+function importData(){document.getElementById('import-file').click()}
+function handleImport(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=function(ev){try{const d=JSON.parse(ev.target.result);if(d.weights)setStore(STORAGE_KEYS.weights,d.weights);if(d.mealHistory)setStore(STORAGE_KEYS.mealHistory,d.mealHistory);if(d.calcHistory)setStore(STORAGE_KEYS.calcHistory,d.calcHistory);if(d.profile){setStore(STORAGE_KEYS.profile,d.profile);loadProfile()}refreshRecordsTab();showToast('导入成功！')}catch(err){showToast('导入失败：格式错误')}};r.readAsText(f);e.target.value=''}
+function clearAllData(){if(!confirm('确定清除所有本地数据？不可恢复！'))return;Object.values(STORAGE_KEYS).forEach(k=>localStorage.removeItem(k));document.getElementById('profile-tag').style.display='none';refreshRecordsTab();showToast('数据已清除')}
+
+// ==================== 初始化 ====================
+window.addEventListener('DOMContentLoaded',function(){loadProfile()});
+</script>
+</body>
+</html>
